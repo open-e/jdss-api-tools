@@ -24,7 +24,7 @@ import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
-</pre>
+list_disks                    	</pre>
 
 <b>Commands description:</b>
 
@@ -738,6 +738,14 @@ restart_odp_tasks             	create_volume                 	disk_health
         jdss-api-tools.exe disk_health --node 192.168.0.220
         jdss-api-tools.exe disk_health --node 192.168.0.220 --disk_id wwn-0x5000039fdadcc2f6
 
+
+50. <b>List disks</b>.
+
+    List disks with device name, model, serial number, size and disk ID.
+    Copy a disk ID from the table into disk_health --disk_id to read its SMART details.
+
+        jdss-api-tools.exe list_disks --node 192.168.0.220
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -805,4 +813,4 @@ import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
-</pre>
+list_disks                    	</pre>

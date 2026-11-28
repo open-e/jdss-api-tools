@@ -966,6 +966,14 @@ def get_args(batch_args_line=None):
     {LG}%(prog)s disk_health --node 192.168.0.220{ENDF}
     {LG}%(prog)s disk_health --node 192.168.0.220 --disk_id wwn-0x5000039fdadcc2f6{ENDF}
 
+
+{} {BOLD}List disks{END}.
+
+    List disks with device name, model, serial number, size and disk ID.
+    Copy a disk ID from the table into disk_health --disk_id to read its SMART details.
+
+    {LG}%(prog)s list_disks --node 192.168.0.220{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1036,7 +1044,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1722,9 +1730,9 @@ def get_args(batch_args_line=None):
         parser.error(f'{action} requires one --node')
 
     disk_id = args['disk_id']
+    if action in ('disk_health', 'list_disks') and not args['nodes']:
+        parser.error(f'{action} requires one --node')
     if action == 'disk_health':
-        if not args['nodes']:
-            parser.error('disk_health requires one --node')
         if disk_id is not None and not disk_id.strip():
             parser.error('--disk_id must be a nonempty disk ID')
     elif disk_id is not None:
@@ -1936,7 +1944,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5219,6 +5227,31 @@ def restart_odp_tasks():
     print('ODP restart request accepted.')
 
 
+def list_disks():
+    disks = get('/disks')
+    if error or not isinstance(disks, list):
+        sys_exit_with_timestamp(f'Error: Could not list disks: {error or "unexpected response"}')
+    if not disks:
+        print('No disks reported.')
+        return
+
+    rows = [('DEVICE', 'MODEL', 'SERIAL NUMBER', 'SIZE', 'DISK ID')]
+    for disk in disks:
+        disk_size = disk.get('size')
+        size_label = '-'
+        if isinstance(disk_size, int) and disk_size >= 0:
+            size_label = (
+                bytes2human(disk_size, format='%(value).2f %(symbol)sB', symbols='iec')
+                if disk_size >= 1024 else f'{disk_size} B'
+            )
+        rows.append((disk.get('name') or '-', disk.get('model') or '-', disk.get('sn') or '-',
+                     size_label, disk['id']))
+
+    widths = [max(map(len, column)) for column in zip(*rows)]
+    for row in rows:
+        print('  '.join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+
+
 def disk_health():
     endpoint = '/disks/smart'
     if disk_id is not None:
@@ -5327,6 +5360,9 @@ def command_processor() :
 
     elif action == 'disk_health':
         disk_health()
+
+    elif action == 'list_disks':
+        list_disks()
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
