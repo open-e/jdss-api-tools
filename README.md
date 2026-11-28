@@ -22,7 +22,7 @@ list_snapshots                	shutdown                      	reboot
 batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
-list_odp_tasks                	get_odp_task
+list_odp_tasks                	get_odp_task                  	set_odp_task_state
 </pre>
 
 <b>Commands description:</b>
@@ -699,6 +699,18 @@ list_odp_tasks                	get_odp_task
         jdss-api-tools.exe get_odp_task --task_name Pool-0/vol01 --node 192.168.0.220
 
 
+
+46. <b>Set ODP task state</b>.
+
+    Enable or disable one ODP task, or all ODP tasks on the specified node.
+    The command reads the task configuration again to verify the requested state.
+    Enabling all tasks also enables tasks that were previously disabled.
+
+        jdss-api-tools.exe set_odp_task_state --task_name Pool-0/vol01 --state disable --node 192.168.0.220
+        jdss-api-tools.exe set_odp_task_state --task_name Pool-0/vol01 --state enable --node 192.168.0.220
+        jdss-api-tools.exe set_odp_task_state --all --state disable --node 192.168.0.220
+        jdss-api-tools.exe set_odp_task_state --all --state enable --node 192.168.0.220
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -764,5 +776,5 @@ list_snapshots                	shutdown                      	reboot
 batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
-list_odp_tasks                	get_odp_task
+list_odp_tasks                	get_odp_task                  	set_odp_task_state
 </pre>

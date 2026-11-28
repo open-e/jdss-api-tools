@@ -928,6 +928,18 @@ def get_args(batch_args_line=None):
     {LG}%(prog)s get_odp_task --task_name Pool-0/vol01 --node 192.168.0.220{ENDF}
 
 
+
+{} {BOLD}Set ODP task state{END}.
+
+    Enable or disable one ODP task, or all ODP tasks on the specified node.
+    The command reads the task configuration again to verify the requested state.
+    Enabling all tasks also enables tasks that were previously disabled.
+
+    {LG}%(prog)s set_odp_task_state --task_name Pool-0/vol01 --state disable --node 192.168.0.220{ENDF}
+    {LG}%(prog)s set_odp_task_state --task_name Pool-0/vol01 --state enable --node 192.168.0.220{ENDF}
+    {LG}%(prog)s set_odp_task_state --all --state disable --node 192.168.0.220{ENDF}
+    {LG}%(prog)s set_odp_task_state --all --state enable --node 192.168.0.220{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -998,7 +1010,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1036,7 +1048,18 @@ def get_args(batch_args_line=None):
     )
     parser.add_argument(
         '--task_name',
-        help='ODP task name for get_odp_task, as shown by list_odp_tasks (for example Pool-0/vol01).'
+        help='ODP task name as shown by list_odp_tasks (for example Pool-0/vol01).'
+    )
+    parser.add_argument(
+        '--state',
+        choices=['enable', 'disable'],
+        help='Requested state for set_odp_task_state.'
+    )
+    parser.add_argument(
+        '--all',
+        dest='all_odp_tasks',
+        action='store_true',
+        help='Apply set_odp_task_state to every ODP task on the node.'
     )
     parser.add_argument(
         '--destination_flag',
@@ -1594,11 +1617,15 @@ def get_args(batch_args_line=None):
 
     ## ARGS
     if test_mode:
-        args = parser.parse_args(test_command_line.split())
+        argv = test_command_line.split()
     elif batch_args_line:
-        args = parser.parse_args(batch_args_line.split())
+        argv = batch_args_line.split()
     else:
-        args = parser.parse_args()
+        argv = sys.argv[1:]
+    args = parser.parse_args(argv)
+    if argv == [args.cmd]:
+        print_help_item(args.cmd)
+        parser.exit(1)
     ## convert args Namespace to dictionary
     args = vars(args)
     ## '' in command line is validated as "''"
@@ -1620,7 +1647,7 @@ def get_args(batch_args_line=None):
     global pool_based_consecutive_number_generator
     #global cluster_pool_names
     global target_name, cluster_name, quantity, start_with, zvols_per_target, increment
-    global scrub_action, initialize_action, destination_flag, task_name
+    global scrub_action, initialize_action, destination_flag, task_name, odp_task_state, all_odp_tasks
     global day_of_the_month, month_of_the_year, day_of_the_week, hour, minute, setup_files
     global all_snapshots, all_dataset_snapshots, all_zvol_snapshots, online
     global force, recovery_import, ignore_missing_write_log, ignore_unfinished_resilver
@@ -1635,11 +1662,22 @@ def get_args(batch_args_line=None):
     destination_flag            = args['destination_flag']
     task_name                   = args['task_name']
 
+    odp_task_state              = args['state']
+    all_odp_tasks               = args['all_odp_tasks']
+
+    if action == 'set_odp_task_state':
+        if odp_task_state is None:
+            parser.error('set_odp_task_state requires --state')
+        if (task_name is not None) == all_odp_tasks or (task_name is not None and not task_name.strip()):
+            parser.error('set_odp_task_state requires exactly one of --task_name or --all')
+    elif odp_task_state is not None or all_odp_tasks:
+        parser.error('--state and --all are only supported by set_odp_task_state')
+
     if action == 'get_odp_task' and not (task_name and task_name.strip()):
         parser.error('get_odp_task requires --task_name')
-    if action != 'get_odp_task' and task_name is not None:
-        parser.error('--task_name is only supported by get_odp_task')
-    if action in ('list_odp_tasks', 'get_odp_task') and not args['nodes']:
+    if action not in ('get_odp_task', 'set_odp_task_state') and task_name is not None:
+        parser.error('--task_name is only supported by get_odp_task and set_odp_task_state')
+    if action in ('list_odp_tasks', 'get_odp_task', 'set_odp_task_state') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('get_destination_flag', 'set_destination_flag'):
@@ -1838,7 +1876,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5054,32 +5092,64 @@ def destination_flag_command():
     print('enabled' if enabled else 'disabled')
 
 
-def list_odp_tasks():
+def read_odp_tasks():
     result = get('/odp/tasks')
     if error or not isinstance(result, dict) or not isinstance(result.get('entries'), list):
         sys_exit_with_timestamp(f'Error: Could not list ODP tasks: {error or "unexpected response"}')
 
     tasks = result['entries']
+    if any(not isinstance(task, dict) or not isinstance(task.get('name'), str) for task in tasks):
+        sys_exit_with_timestamp('Error: Unexpected ODP task entry')
+    return tasks
+
+
+def list_odp_tasks():
+    tasks = read_odp_tasks()
     if not tasks:
         print('No ODP tasks configured.')
         return
 
     for task in tasks:
-        if not isinstance(task, dict) or not isinstance(task.get('name'), str):
-            sys_exit_with_timestamp('Error: Unexpected ODP task entry')
         print(f"{task['name']} (enabled: {task.get('enabled', 'unknown')})")
         print(f"  Source retention: {task.get('plan') or '-'}")
         for destination in task.get('destinations') or []:
             print(f"  Destination: {destination['dataset']} (retention: {destination.get('plan') or '-'})")
 
 
-def get_odp_task():
+def read_odp_task(task_name):
     task_path = quote(task_name, safe='/')
     result = get(f'/odp/tasks/{task_path}')
     if error or not isinstance(result, dict) or result.get('name') != task_name:
         sys_exit_with_timestamp(f'Error: Could not read ODP task {task_name}: {error or "unexpected response"}')
 
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return result
+
+
+def get_odp_task():
+    print(json.dumps(read_odp_task(task_name), indent=2, ensure_ascii=False))
+
+
+def set_odp_task_state():
+    if all_odp_tasks:
+        subject = 'all ODP tasks'
+        post(f'/odp/{odp_task_state}-all-tasks')
+    else:
+        subject = f'ODP task {task_name}'
+        post(f'/odp/{odp_task_state}-task', {'name': task_name})
+    if error:
+        sys_exit_with_timestamp(f'Error: Could not {odp_task_state} {subject}: {error}')
+
+    tasks = read_odp_tasks() if all_odp_tasks else [read_odp_task(task_name)]
+    expected = 'on' if odp_task_state == 'enable' else 'off'
+    unexpected = [task['name'] for task in tasks if task.get('enabled') != expected]
+    if unexpected:
+        sys_exit_with_timestamp(f'Error: Could not verify the requested state for: {", ".join(unexpected)}')
+
+    state = 'enabled' if expected == 'on' else 'disabled'
+    if all_odp_tasks:
+        print(f'ODP tasks {state}: {len(tasks)}')
+    else:
+        print(f'{task_name}: {state}')
 
 
 def command_processor() :
@@ -5158,6 +5228,9 @@ def command_processor() :
 
     elif action == 'get_odp_task':
         get_odp_task()
+
+    elif action == 'set_odp_task_state':
+        set_odp_task_state()
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
