@@ -25,7 +25,7 @@ initialize                    	get_destination_flag          	set_destination_fl
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
-create_odp_task
+create_odp_task               	modify_odp_task
 </pre>
 
 <b>Commands description:</b>
@@ -770,10 +770,21 @@ create_odp_task
 
     Create an ODP task with one source and one destination. Use pool/resource names.
     A remote destination can be written as IP:PORT/pool/resource.
-    Quote the retention plan. The same plan is applied to the source and destination.
+    Quote the retention plans. By default, --retention applies to both resources.
+    Use --retention_dst to set a different plan for the destination.
     The destination must already be marked for ODP. The saved configuration is printed as JSON.
 
         jdss-api-tools.exe create_odp_task --node 192.168.0.220 --source Pool-0/vol01 --destination Pool-1/vol01-backup --retention "1day=>1hour"
+        jdss-api-tools.exe create_odp_task --node 192.168.0.220 --source Pool-0/vol01 --destination Pool-1/vol01-backup --retention "1day=>1hour" --retention_dst "3days=>6hours"
+
+
+54. <b>Modify ODP task retention</b>.
+
+    Change the source plan with --retention, the destination plan with --retention_dst, or both.
+    If the task has multiple destinations, use --destination to select an existing destination.
+    Quote the retention plans. The saved configuration is printed as JSON.
+
+        jdss-api-tools.exe modify_odp_task --node 192.168.0.220 --task_name Pool-0/vol01 --retention "1day=>1hour" --retention_dst "3days=>6hours"
 
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
@@ -843,5 +854,5 @@ initialize                    	get_destination_flag          	set_destination_fl
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
-create_odp_task
+create_odp_task               	modify_odp_task
 </pre>
