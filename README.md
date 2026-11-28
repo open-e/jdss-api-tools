@@ -24,7 +24,7 @@ import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
-list_disks                    	download_logs
+list_disks                    	download_logs                 	list_iscsi_sessions
 </pre>
 
 <b>Commands description:</b>
@@ -747,6 +747,7 @@ list_disks                    	download_logs
 
         jdss-api-tools.exe list_disks --node 192.168.0.220
 
+
 51. <b>Download logs</b>.
 
     Download the node's log package to --directory, or to the current directory if omitted.
@@ -754,6 +755,14 @@ list_disks                    	download_logs
 
         jdss-api-tools.exe download_logs --node 192.168.0.220 --directory Downloads
 
+
+52. <b>List iSCSI sessions</b>.
+
+    List active iSCSI sessions for a pool, or for a single target in that pool.
+    Use --target with the full target name to limit the results.
+
+        jdss-api-tools.exe list_iscsi_sessions --node 192.168.0.220 --pool Pool-0
+        jdss-api-tools.exe list_iscsi_sessions --node 192.168.0.220 --pool Pool-0 --target iqn.2019-06:ha-00.target0
 
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
@@ -822,5 +831,5 @@ import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
-list_disks                    	download_logs
+list_disks                    	download_logs                 	list_iscsi_sessions
 </pre>

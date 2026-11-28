@@ -170,7 +170,7 @@ def api_connection_test_passed():
     
 def call_requests(method, endpoint, data=None, *, stream=False):
     global error, timeouted
-    api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart', '/system/logs/download-logs')) or action == 'initialize' else '/api/v3'
+    api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart', '/system/logs/download-logs')) or action in ('initialize', 'list_iscsi_sessions') else '/api/v3'
     response = error = err = error_message = None
     http_code = 0; timeouted = False
     if endpoint not in '/conn_test': wait_for_node()
@@ -990,6 +990,15 @@ def get_args(batch_args_line=None):
 
     {LG}%(prog)s download_logs --node 192.168.0.220 --directory Downloads{ENDF}
 
+
+{} {BOLD}List iSCSI sessions{END}.
+
+    List active iSCSI sessions for a pool, or for a single target in that pool.
+    Use --target with the full target name to limit the results.
+
+    {LG}%(prog)s list_iscsi_sessions --node 192.168.0.220 --pool Pool-0{ENDF}
+    {LG}%(prog)s list_iscsi_sessions --node 192.168.0.220 --pool Pool-0 --target iqn.2019-06:ha-00.target0{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1060,7 +1069,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1209,8 +1218,7 @@ def get_args(batch_args_line=None):
     parser.add_argument(
         '--target',
         metavar='name',
-        default='auto',
-        help='Enter iSCSI target name. If not specified, target name will be auto-generated'
+        help='iSCSI target name. Optional filter for list_iscsi_sessions. Auto-generated when creating a target if omitted.'
     )
     parser.add_argument(
         '--quantity',
@@ -1754,6 +1762,12 @@ def get_args(batch_args_line=None):
     elif disk_id is not None:
         parser.error('--disk_id is only supported by disk_health')
 
+    if action == 'list_iscsi_sessions':
+        if not (pool_name and len(pool_name) == 1 and args['nodes']):
+            parser.error('list_iscsi_sessions requires one --pool and one --node')
+        if args['target'] is not None and not args['target'].strip():
+            parser.error('--target must be a nonempty iSCSI target name')
+
     volume_type = args['type']
     if action == 'create_volume':
         if not (volume_type and pool_name and len(pool_name) == 1 and volume_name and volume_name.strip() and args['nodes']):
@@ -1802,6 +1816,8 @@ def get_args(batch_args_line=None):
     compression                 = args['compression']
     dedup                       = args['dedup']
     target_name                 = args['target']
+    if target_name is None and action != 'list_iscsi_sessions':
+        target_name = 'auto'
 
     start_with                  = args['start_with']
     quantity                    = args['quantity']
@@ -1960,7 +1976,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5296,6 +5312,12 @@ def restart_odp_tasks():
     print('ODP restart request accepted.')
 
 
+def print_table(rows):
+    widths = [max(map(len, column)) for column in zip(*rows)]
+    for row in rows:
+        print('  '.join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+
+
 def list_disks():
     disks = get('/disks')
     if error or not isinstance(disks, list):
@@ -5316,9 +5338,7 @@ def list_disks():
         rows.append((disk.get('name') or '-', disk.get('model') or '-', disk.get('sn') or '-',
                      size_label, disk['id']))
 
-    widths = [max(map(len, column)) for column in zip(*rows)]
-    for row in rows:
-        print('  '.join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+    print_table(rows)
 
 
 def disk_health():
@@ -5342,6 +5362,27 @@ def disk_health():
         status = 'passed' if result is True else 'failed' if result is False else 'unknown'
         load_error = ' (SMART read error reported)' if disk.get('smart_load_error') else ''
         print(f'{disk["name"]} [{disk["id"]}]: {status}{load_error}')
+
+
+def list_iscsi_sessions():
+    endpoint = f'/pools/{quote(pool_name, safe="")}/san/iscsi/targets'
+    scope = pool_name
+    if target_name is not None:
+        endpoint += f'/{quote(target_name, safe="")}'
+        scope += f' / {target_name}'
+
+    sessions = get(f'{endpoint}/sessions')
+    if error or not isinstance(sessions, list) or any(not isinstance(session, dict) for session in sessions):
+        sys_exit_with_timestamp(f'Error: Could not list iSCSI sessions for {scope}: {error or "unexpected response"}')
+    if not sessions:
+        print(f'No active iSCSI sessions for {scope}.')
+        return
+
+    rows = [('TARGET', 'INITIATOR', 'IP ADDRESS', 'SESSION ID', 'CONNECTION ID')]
+    for session in sessions:
+        values = (session.get(field) for field in ('target_name', 'initiator_name', 'ip', 'sid', 'cid'))
+        rows.append(tuple(str(value) if value is not None and value != '' else '-' for value in values))
+    print_table(rows)
 
 
 def command_processor() :
@@ -5432,6 +5473,9 @@ def command_processor() :
 
     elif action == 'list_disks':
         list_disks()
+
+    elif action == 'list_iscsi_sessions':
+        list_iscsi_sessions()
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
