@@ -4174,6 +4174,9 @@ def download_logs():
     if not os.path.isdir(output_directory):
         sys_exit_with_timestamp(f'Error: Download directory does not exist: {output_directory}')
 
+    destination = output_directory if directory else f'the current directory ({output_directory})'
+    print(f'{time_stamp()}  Starting log download to {destination}. Please wait.', flush=True)
+
     response = post('/system/logs/download-logs', stream=True)
     if error or not response:
         sys_exit_with_timestamp(f'Error: Could not download logs from {node}: {error or "no response"}')
