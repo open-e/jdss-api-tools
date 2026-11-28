@@ -1020,6 +1020,14 @@ def get_args(batch_args_line=None):
 
     {LG}%(prog)s modify_odp_task --node 192.168.0.220 --task_name Pool-0/vol01 --retention "1day=>1hour" --retention_dst "3days=>6hours"{ENDF}
 
+
+{} {BOLD}Create a named snapshot{END}.
+
+    Create a named snapshot of a zvol or NAS dataset. The resource type is detected automatically.
+
+    {LG}%(prog)s create_snapshot --node 192.168.0.220 --pool Pool-0 --volume zvol01 --snapshot before-upgrade{ENDF}
+    {LG}%(prog)s create_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1090,7 +1098,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1825,6 +1833,12 @@ def get_args(batch_args_line=None):
     elif disk_id is not None:
         parser.error('--disk_id is only supported by disk_health')
 
+    if action == 'create_snapshot':
+        snapshot = args['snapshot']
+        if not (pool_name and len(pool_name) == 1 and volume_name and volume_name.strip()
+                and snapshot and snapshot.strip() and args['nodes']):
+            parser.error('create_snapshot requires one --node, one --pool, --volume and --snapshot')
+
     if action == 'list_iscsi_sessions':
         if not (pool_name and len(pool_name) == 1 and args['nodes']):
             parser.error('list_iscsi_sessions requires one --pool and one --node')
@@ -2039,7 +2053,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -4696,26 +4710,23 @@ def create_storage_resource():
         quantity -= 1
 
 
-def create_snapshot(vol_type,ignore_error=None):
+def create_snapshot(vol_type, ignore_error=None, *, name=None):
     global node
-    for node in nodes:
-        ## Create snapshot of NAS vol
-        if vol_type == 'dataset':
-            endpoint = f"/pools/{pool_name}/nas-volumes/{volume_name}/snapshots"
-            ## Auto-Snapshot-Name
-            data = dict(name=auto_snap_name)            
-        ## Create snapshot of SAN zvol
-        if vol_type == 'volume':
-            endpoint = f"/pools/{pool_name}/volumes/{volume_name}/snapshots"
-            ## Auto-Snapshot-Name
-            data = dict(snapshot_name=auto_snap_name)   
+    snapshot = auto_snap_name if name is None else name
+    collection, name_key = ('nas-volumes', 'name') if vol_type == 'dataset' else ('volumes', 'snapshot_name')
+    pool = quote(pool_name, safe='')
+    resource = quote(volume_name, safe='')
+    endpoint = f'/pools/{pool}/{collection}/{resource}/snapshots'
 
-        ## P O S T
-        post(endpoint, data)
-        print_with_timestamp(f"Snapshot of {pool_name}/{volume_name} has been successfully created")
+    for node in nodes:
+        post(endpoint, {name_key: snapshot})
         if error:
             if ignore_error is None:
-                sys_exit_with_timestamp(f"Error: Target: {auto_target_name} creation on node: {node} failed")
+                sys_exit_with_timestamp(f'Error: Could not create snapshot {pool_name}/{volume_name}@{snapshot}: {error}')
+        elif name is None:
+            print_with_timestamp(f"Snapshot of {pool_name}/{volume_name} has been successfully created")
+        else:
+            print_with_timestamp(f'Created snapshot {pool_name}/{volume_name}@{snapshot}')
 
 
 def create_clone(vol_type, ignore_error=None):
@@ -5591,6 +5602,9 @@ def command_processor() :
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
+
+    elif action == 'create_snapshot':
+        create_snapshot(check_given_volume_name(), name=snapshot_name)
 
     elif action == 'create_volume':
         create_volume(storage_volume_type)

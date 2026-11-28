@@ -25,7 +25,7 @@ initialize                    	get_destination_flag          	set_destination_fl
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
-create_odp_task               	modify_odp_task
+create_odp_task               	modify_odp_task               	create_snapshot
 </pre>
 
 <b>Commands description:</b>
@@ -786,6 +786,14 @@ create_odp_task               	modify_odp_task
 
         jdss-api-tools.exe modify_odp_task --node 192.168.0.220 --task_name Pool-0/vol01 --retention "1day=>1hour" --retention_dst "3days=>6hours"
 
+
+55. <b>Create a named snapshot</b>.
+
+    Create a named snapshot of a zvol or NAS dataset. The resource type is detected automatically.
+
+        jdss-api-tools.exe create_snapshot --node 192.168.0.220 --pool Pool-0 --volume zvol01 --snapshot before-upgrade
+        jdss-api-tools.exe create_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -854,5 +862,5 @@ initialize                    	get_destination_flag          	set_destination_fl
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
-create_odp_task               	modify_odp_task
+create_odp_task               	modify_odp_task               	create_snapshot
 </pre>
