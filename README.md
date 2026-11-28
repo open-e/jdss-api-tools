@@ -26,7 +26,7 @@ list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
-rollback_snapshot             	delete_volume
+rollback_snapshot             	delete_volume                 	restore_settings
 </pre>
 
 <b>Commands description:</b>
@@ -814,6 +814,17 @@ rollback_snapshot             	delete_volume
         jdss-api-tools.exe delete_volume --node 192.168.0.220 --pool Pool-0 --volume zvol01 --confirm
         jdss-api-tools.exe delete_volume --node 192.168.0.220 --pool Pool-0 --volume vol01 --confirm
 
+
+58. <b>Restore settings from backup</b>.
+
+    Restore a local .cnf backup on one node. Choose --scope system, storage or both.
+    This operation changes the node configuration and requires --confirm.
+    The uploaded backup remains available on the node.
+
+        jdss-api-tools.exe restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope system --confirm
+        jdss-api-tools.exe restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope storage --confirm
+        jdss-api-tools.exe restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope both --confirm
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -883,5 +894,5 @@ list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
-rollback_snapshot             	delete_volume
+rollback_snapshot             	delete_volume                 	restore_settings
 </pre>

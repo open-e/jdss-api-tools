@@ -121,6 +121,7 @@ download and install "Microsoft Visual C++ 2010 Redistributable Package (x86)": 
 import os, sys, re, time, string, datetime, argparse, json, tempfile, ping3, requests, urllib3
 from colorama import init, Fore, Style
 from urllib.parse import quote
+from uuid import uuid4
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -161,14 +162,14 @@ def get(endpoint):
     return call_requests('GET',endpoint)
 def put(endpoint,data={}):
     return call_requests('PUT',endpoint,data)
-def post(endpoint, data={}, *, stream=False):
-    return call_requests('POST', endpoint, data, stream=stream)
+def post(endpoint, data={}, *, stream=False, files=None):
+    return call_requests('POST', endpoint, data, stream=stream, files=files)
 def delete(endpoint,data={}):
     return call_requests('DELETE',endpoint,data)
 def api_connection_test_passed():
     return call_requests('GET','/conn_test') # 'OK': if passed, '': if not passed
     
-def call_requests(method, endpoint, data=None, *, stream=False):
+def call_requests(method, endpoint, data=None, *, stream=False, files=None):
     global error, timeouted
     api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart', '/system/logs/download-logs')) or action in ('initialize', 'list_iscsi_sessions') else '/api/v3'
     response = error = err = error_message = None
@@ -179,7 +180,8 @@ def call_requests(method, endpoint, data=None, *, stream=False):
                  PUT    = requests.put,
                  POST   = requests.post,
                  DELETE = requests.delete)[method](url=f"https://{node}:{api_port}/{api_version.lstrip('/')}/{endpoint.lstrip('/')}",
-                                                   json=data, auth=(api_user, api_password), timeout=api_timeout, verify=False,
+                                                   json=data if files is None else None, files=files,
+                                                   auth=(api_user, api_password), timeout=api_timeout, verify=False,
                                                    stream=stream)
 
         http_code = r.status_code
@@ -1047,6 +1049,17 @@ def get_args(batch_args_line=None):
     {LG}%(prog)s delete_volume --node 192.168.0.220 --pool Pool-0 --volume zvol01 --confirm{ENDF}
     {LG}%(prog)s delete_volume --node 192.168.0.220 --pool Pool-0 --volume vol01 --confirm{ENDF}
 
+
+{} {BOLD}Restore settings from backup{END}.
+
+    Restore a local .cnf backup on one node. Choose --scope system, storage or both.
+    This operation changes the node configuration and requires --confirm.
+    The uploaded backup remains available on the node.
+
+    {LG}%(prog)s restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope system --confirm{ENDF}
+    {LG}%(prog)s restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope storage --confirm{ENDF}
+    {LG}%(prog)s restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope both --confirm{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1117,7 +1130,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1321,7 +1334,7 @@ def get_args(batch_args_line=None):
     parser.add_argument(
         '--confirm',
         action='store_true',
-        help='Confirm permanent deletion of the resource specified in delete_volume.'
+        help='Confirm delete_volume or restore_settings on the specified node.'
     )
     parser.add_argument(
         '--preview',
@@ -1666,6 +1679,16 @@ def get_args(batch_args_line=None):
         help='Directory for downloaded settings or logs. Defaults to the current directory.'
     )
     parser.add_argument(
+        '--settings_file',
+        metavar='FILE.cnf',
+        help='Local configuration backup for restore_settings.'
+    )
+    parser.add_argument(
+        '--scope',
+        choices=['system', 'storage', 'both'],
+        help='Configuration to apply with restore_settings.'
+    )
+    parser.add_argument(
         '--keep_settings',
         action='store_true',
         default=False,
@@ -1795,6 +1818,7 @@ def get_args(batch_args_line=None):
     global all_snapshots, all_dataset_snapshots, all_zvol_snapshots, online
     global force, recovery_import, ignore_missing_write_log, ignore_unfinished_resilver
     global to_print_timestamp_msg, keep_settings, directory, enabled
+    global settings_file, settings_scope
 
     api_port                    = args['port']
     api_user                    = args['user']
@@ -1867,8 +1891,17 @@ def get_args(batch_args_line=None):
             parser.error('delete_volume requires one --node, one --pool and --volume')
         if not args['confirm']:
             parser.error('delete_volume requires --confirm')
+    elif action == 'restore_settings':
+        if not (args['nodes'] and args['settings_file'] and args['scope']):
+            parser.error('restore_settings requires one --node, --settings_file and --scope')
+        if not args['confirm']:
+            parser.error('restore_settings requires --confirm')
     elif args['confirm']:
-        parser.error('--confirm is only supported by delete_volume')
+        parser.error('--confirm is only supported by delete_volume and restore_settings')
+    settings_file = args['settings_file']
+    settings_scope = args['scope']
+    if action != 'restore_settings' and (settings_file is not None or settings_scope is not None):
+        parser.error('--settings_file and --scope are only supported by restore_settings')
 
     if action in ('create_snapshot', 'rollback_snapshot'):
         snapshot = args['snapshot']
@@ -2094,7 +2127,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -4356,6 +4389,29 @@ def download_logs():
     print_with_timestamp(f'Logs from {node} saved to {archive_path}')
 
 
+def restore_settings():
+    source = os.path.abspath(settings_file)
+    if not source.lower().endswith('.cnf') or not os.path.isfile(source):
+        sys_exit_with_timestamp(f'Error: Expected an existing .cnf backup file: {source}')
+
+    remote_name = f'settings_restore_{uuid4().hex}.cnf'
+    try:
+        with open(source, 'rb') as backup:
+            if not os.fstat(backup.fileno()).st_size:
+                sys_exit_with_timestamp(f'Error: Settings backup is empty: {source}')
+            post('/settings/upload', files={'file': (remote_name, backup, 'application/octet-stream')})
+    except OSError as exc:
+        sys_exit_with_timestamp(f'Error: Could not read settings backup {source}: {exc}')
+    if error != '':
+        sys_exit_with_timestamp(f'Error: Could not upload settings to {node}: {error or "no response"}')
+
+    scope = {'system': settings_scope in ('system', 'both'), 'storage': settings_scope in ('storage', 'both')}
+    post(f'/settings/{remote_name}/restore', scope)
+    if error != '':
+        sys_exit_with_timestamp(f'Error: Could not restore {settings_scope} settings on {node}: {error or "no response"}')
+    print_with_timestamp(f'Restore request accepted on {node} for scope {settings_scope}. Uploaded backup: {remote_name}')
+
+
 def download_settings():
     ''' Download system settings and save into file in provided directory
     '''
@@ -5885,6 +5941,9 @@ def command_processor() :
 
     elif action == 'download_settings':
         download_settings()
+
+    elif action == 'restore_settings':
+        restore_settings()
 
     elif action == 'download_logs':
         download_logs()
