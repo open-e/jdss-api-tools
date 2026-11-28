@@ -947,6 +947,16 @@ def get_args(batch_args_line=None):
 
     {LG}%(prog)s restart_odp_tasks --all --node 192.168.0.220{ENDF}
 
+
+{} {BOLD}Create volume without export{END}.
+
+    Create a zvol or NAS dataset on the specified node without exporting it.
+    For zvols, use --size, --blocksize and --provisioning. For datasets, use
+    --recordsize, --quota and --reservation.
+
+    {LG}%(prog)s create_volume --type zvol --pool Pool-0 --volume zvol01 --size 1GB --node 192.168.0.220{ENDF}
+    {LG}%(prog)s create_volume --type dataset --pool Pool-0 --volume vol01 --recordsize 128KB --node 192.168.0.220{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1017,7 +1027,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1052,6 +1062,11 @@ def get_args(batch_args_line=None):
         metavar='name',
         #default='auto',  #
         help='Enter required volume name. Default=auto, volume name will be auto-generated'
+    )
+    parser.add_argument(
+        '--type',
+        choices=['zvol', 'dataset'],
+        help='Resource type for create_volume.'
     )
     parser.add_argument(
         '--task_name',
@@ -1692,6 +1707,16 @@ def get_args(batch_args_line=None):
     if action in ('list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
+    volume_type = args['type']
+    if action == 'create_volume':
+        if not (volume_type and pool_name and len(pool_name) == 1 and volume_name and volume_name.strip() and args['nodes']):
+            parser.error('create_volume requires --type, one --pool, --volume and one --node')
+        if args['storage_type'] is not None:
+            parser.error('create_volume uses --type instead of --storage_type')
+        storage_volume_type = 'volume' if volume_type == 'zvol' else 'dataset'
+    elif volume_type is not None:
+        parser.error('--type is only supported by create_volume')
+
     if action in ('get_destination_flag', 'set_destination_flag'):
         if not pool_name or len(pool_name) != 1 or not volume_name:
             sys_exit_with_timestamp(f'Error: {action} expects one --pool and one --volume')
@@ -1888,7 +1913,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5256,6 +5281,11 @@ def command_processor() :
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
+
+    elif action == 'create_volume':
+        create_volume(storage_volume_type)
+        if error:
+            sys.exit(1)
 
     elif action == 'create_storage_resource':
         if zvols_per_target> 15:

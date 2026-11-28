@@ -23,8 +23,7 @@ batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
-restart_odp_tasks
-</pre>
+restart_odp_tasks             	create_volume                 	</pre>
 
 <b>Commands description:</b>
 
@@ -719,6 +718,16 @@ restart_odp_tasks
 
         jdss-api-tools.exe restart_odp_tasks --all --node 192.168.0.220
 
+
+48. <b>Create volume without export</b>.
+
+    Create a zvol or NAS dataset on the specified node without exporting it.
+    For zvols, use --size, --blocksize and --provisioning. For datasets, use
+    --recordsize, --quota and --reservation.
+
+        jdss-api-tools.exe create_volume --type zvol --pool Pool-0 --volume zvol01 --size 1GB --node 192.168.0.220
+        jdss-api-tools.exe create_volume --type dataset --pool Pool-0 --volume vol01 --recordsize 128KB --node 192.168.0.220
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -785,5 +794,4 @@ batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
-restart_odp_tasks
-</pre>
+restart_odp_tasks             	create_volume                 	</pre>
