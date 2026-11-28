@@ -25,6 +25,7 @@ initialize                    	get_destination_flag          	set_destination_fl
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
+create_odp_task
 </pre>
 
 <b>Commands description:</b>
@@ -764,6 +765,16 @@ list_disks                    	download_logs                 	list_iscsi_session
         jdss-api-tools.exe list_iscsi_sessions --node 192.168.0.220 --pool Pool-0
         jdss-api-tools.exe list_iscsi_sessions --node 192.168.0.220 --pool Pool-0 --target iqn.2019-06:ha-00.target0
 
+
+53. <b>Create ODP task</b>.
+
+    Create an ODP task with one source and one destination. Use pool/resource names.
+    A remote destination can be written as IP:PORT/pool/resource.
+    Quote the retention plan. The same plan is applied to the source and destination.
+    The destination must already be marked for ODP. The saved configuration is printed as JSON.
+
+        jdss-api-tools.exe create_odp_task --node 192.168.0.220 --source Pool-0/vol01 --destination Pool-1/vol01-backup --retention "1day=>1hour"
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -832,4 +843,5 @@ initialize                    	get_destination_flag          	set_destination_fl
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
+create_odp_task
 </pre>

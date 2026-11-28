@@ -999,6 +999,16 @@ def get_args(batch_args_line=None):
     {LG}%(prog)s list_iscsi_sessions --node 192.168.0.220 --pool Pool-0{ENDF}
     {LG}%(prog)s list_iscsi_sessions --node 192.168.0.220 --pool Pool-0 --target iqn.2019-06:ha-00.target0{ENDF}
 
+
+{} {BOLD}Create ODP task{END}.
+
+    Create an ODP task with one source and one destination. Use pool/resource names.
+    A remote destination can be written as IP:PORT/pool/resource.
+    Quote the retention plan. The same plan is applied to the source and destination.
+    The destination must already be marked for ODP. The saved configuration is printed as JSON.
+
+    {LG}%(prog)s create_odp_task --node 192.168.0.220 --source Pool-0/vol01 --destination Pool-1/vol01-backup --retention "1day=>1hour"{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1069,7 +1079,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1113,6 +1123,18 @@ def get_args(batch_args_line=None):
     parser.add_argument(
         '--disk_id',
         help='Disk ID from disk_health. Omit it to list the SMART results for all disks.'
+    )
+    parser.add_argument(
+        '--source',
+        help='Source pool/resource for create_odp_task.'
+    )
+    parser.add_argument(
+        '--destination',
+        help='Destination pool/resource or IP:PORT/pool/resource for create_odp_task.'
+    )
+    parser.add_argument(
+        '--retention',
+        help='Retention plan for the source and destination, for example "1day=>1hour".'
     )
     parser.add_argument(
         '--task_name',
@@ -1716,6 +1738,7 @@ def get_args(batch_args_line=None):
     #global cluster_pool_names
     global target_name, cluster_name, quantity, start_with, zvols_per_target, increment
     global scrub_action, initialize_action, destination_flag, task_name, odp_task_state, all_odp_tasks
+    global odp_source, odp_destination, odp_retention
     global day_of_the_month, month_of_the_year, day_of_the_week, hour, minute, setup_files
     global all_snapshots, all_dataset_snapshots, all_zvol_snapshots, online
     global force, recovery_import, ignore_missing_write_log, ignore_unfinished_resilver
@@ -1752,6 +1775,17 @@ def get_args(batch_args_line=None):
         parser.error('--task_name is only supported by get_odp_task and set_odp_task_state')
     if action in ('list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and not args['nodes']:
         parser.error(f'{action} requires one --node')
+
+    odp_source = args['source']
+    odp_destination = args['destination']
+    odp_retention = args['retention']
+    if action == 'create_odp_task':
+        if not args['nodes'] or not all(value and value.strip() for value in (odp_source, odp_destination, odp_retention)):
+            parser.error('create_odp_task requires --node, --source, --destination and --retention')
+        if odp_source == odp_destination:
+            parser.error('--source and --destination must identify different resources')
+    elif any(value is not None for value in (odp_source, odp_destination, odp_retention)):
+        parser.error('--source, --destination and --retention are only supported by create_odp_task')
 
     disk_id = args['disk_id']
     if action in ('disk_health', 'list_disks', 'download_logs') and not args['nodes']:
@@ -1976,7 +2010,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5282,6 +5316,21 @@ def get_odp_task():
     print(json.dumps(read_odp_task(task_name), indent=2, ensure_ascii=False))
 
 
+def create_odp_task():
+    if any(task['name'] == odp_source for task in read_odp_tasks()):
+        sys_exit_with_timestamp(f'Error: ODP task already exists for {odp_source}')
+
+    post('/odp/tasks', {
+        'name': odp_source,
+        'plan': odp_retention,
+        'destinations': [{'dataset': odp_destination, 'plan': odp_retention}],
+    })
+    if error:
+        sys_exit_with_timestamp(f'Error: Could not create ODP task for {odp_source}: {error}')
+
+    print(json.dumps(read_odp_task(odp_source), indent=2, ensure_ascii=False))
+
+
 def set_odp_task_state():
     if all_odp_tasks:
         subject = 'all ODP tasks'
@@ -5461,6 +5510,9 @@ def command_processor() :
 
     elif action == 'get_odp_task':
         get_odp_task()
+
+    elif action == 'create_odp_task':
+        create_odp_task()
 
     elif action == 'set_odp_task_state':
         set_odp_task_state()
