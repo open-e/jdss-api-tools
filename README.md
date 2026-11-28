@@ -23,7 +23,8 @@ batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
-restart_odp_tasks             	create_volume                 	</pre>
+restart_odp_tasks             	create_volume                 	disk_health
+</pre>
 
 <b>Commands description:</b>
 
@@ -728,6 +729,15 @@ restart_odp_tasks             	create_volume                 	</pre>
         jdss-api-tools.exe create_volume --type zvol --pool Pool-0 --volume zvol01 --size 1GB --node 192.168.0.220
         jdss-api-tools.exe create_volume --type dataset --pool Pool-0 --volume vol01 --recordsize 128KB --node 192.168.0.220
 
+
+49. <b>Read disk SMART data</b>.
+
+    Show the last reported SMART result for each disk, including any SMART read error.
+    Use --disk_id with an ID from the list to display the full SMART data as JSON.
+
+        jdss-api-tools.exe disk_health --node 192.168.0.220
+        jdss-api-tools.exe disk_health --node 192.168.0.220 --disk_id wwn-0x5000039fdadcc2f6
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -794,4 +804,5 @@ batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
-restart_odp_tasks             	create_volume                 	</pre>
+restart_odp_tasks             	create_volume                 	disk_health
+</pre>

@@ -170,7 +170,7 @@ def api_connection_test_passed():
     
 def call_requests(method,endpoint,data = None):
     global error, timeouted
-    api_version = '/api/v4' if endpoint.startswith('/odp/') or action == 'initialize' else '/api/v3'
+    api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart')) or action == 'initialize' else '/api/v3'
     response = error = err = error_message = None
     http_code = 0; timeouted = False
     if endpoint not in '/conn_test': wait_for_node()
@@ -957,6 +957,15 @@ def get_args(batch_args_line=None):
     {LG}%(prog)s create_volume --type zvol --pool Pool-0 --volume zvol01 --size 1GB --node 192.168.0.220{ENDF}
     {LG}%(prog)s create_volume --type dataset --pool Pool-0 --volume vol01 --recordsize 128KB --node 192.168.0.220{ENDF}
 
+
+{} {BOLD}Read disk SMART data{END}.
+
+    Show the last reported SMART result for each disk, including any SMART read error.
+    Use --disk_id with an ID from the list to display the full SMART data as JSON.
+
+    {LG}%(prog)s disk_health --node 192.168.0.220{ENDF}
+    {LG}%(prog)s disk_health --node 192.168.0.220 --disk_id wwn-0x5000039fdadcc2f6{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1027,7 +1036,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1067,6 +1076,10 @@ def get_args(batch_args_line=None):
         '--type',
         choices=['zvol', 'dataset'],
         help='Resource type for create_volume.'
+    )
+    parser.add_argument(
+        '--disk_id',
+        help='Disk ID from disk_health. Omit it to list the SMART results for all disks.'
     )
     parser.add_argument(
         '--task_name',
@@ -1664,6 +1677,7 @@ def get_args(batch_args_line=None):
     global share_name, visible, jbod_disks_num, vdev_disks_num, jbods_num, vdevs_num, vdev_type
     global disk_size_tolerance, disk_size_range, number_of_disks_in_jbod, disk_wwn
     global nic_name, new_ip_addr, new_mask, new_gw, new_dns, bond_type, bond_nics, mirror_nics
+    global disk_id
     global ring_nics, host_name, server_name, server_description, timezone, ntp, ntp_servers
     global vip_name, vip_nics, vip_ip, vip_mask, bind_node_password
     global pool_based_consecutive_number_generator
@@ -1706,6 +1720,15 @@ def get_args(batch_args_line=None):
         parser.error('--task_name is only supported by get_odp_task and set_odp_task_state')
     if action in ('list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and not args['nodes']:
         parser.error(f'{action} requires one --node')
+
+    disk_id = args['disk_id']
+    if action == 'disk_health':
+        if not args['nodes']:
+            parser.error('disk_health requires one --node')
+        if disk_id is not None and not disk_id.strip():
+            parser.error('--disk_id must be a nonempty disk ID')
+    elif disk_id is not None:
+        parser.error('--disk_id is only supported by disk_health')
 
     volume_type = args['type']
     if action == 'create_volume':
@@ -1913,7 +1936,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5196,6 +5219,29 @@ def restart_odp_tasks():
     print('ODP restart request accepted.')
 
 
+def disk_health():
+    endpoint = '/disks/smart'
+    if disk_id is not None:
+        result = get(f'{endpoint}/{quote(disk_id, safe="")}')
+        if error or not isinstance(result, dict) or not isinstance(result.get('device_name'), str):
+            sys_exit_with_timestamp(f'Error: Could not read SMART data for {disk_id}: {error or "unexpected response"}')
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return
+
+    disks = get(endpoint)
+    if error or not isinstance(disks, list):
+        sys_exit_with_timestamp(f'Error: Could not list disk SMART results: {error or "unexpected response"}')
+    if not disks:
+        print('No disks reported.')
+        return
+
+    for disk in disks:
+        result = disk.get('smart_test_passed')
+        status = 'passed' if result is True else 'failed' if result is False else 'unknown'
+        load_error = ' (SMART read error reported)' if disk.get('smart_load_error') else ''
+        print(f'{disk["name"]} [{disk["id"]}]: {status}{load_error}')
+
+
 def command_processor() :
 
     print()
@@ -5278,6 +5324,9 @@ def command_processor() :
 
     elif action == 'restart_odp_tasks':
         restart_odp_tasks()
+
+    elif action == 'disk_health':
+        disk_health()
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
