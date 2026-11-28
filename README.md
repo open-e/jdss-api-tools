@@ -23,6 +23,7 @@ batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
+restart_odp_tasks
 </pre>
 
 <b>Commands description:</b>
@@ -711,6 +712,13 @@ list_odp_tasks                	get_odp_task                  	set_odp_task_state
         jdss-api-tools.exe set_odp_task_state --all --state disable --node 192.168.0.220
         jdss-api-tools.exe set_odp_task_state --all --state enable --node 192.168.0.220
 
+
+47. <b>Restart ODP tasks</b>.
+
+    Restart all ODP tasks on the specified node using the REST API restart operation.
+
+        jdss-api-tools.exe restart_odp_tasks --all --node 192.168.0.220
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -777,4 +785,5 @@ batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
+restart_odp_tasks
 </pre>

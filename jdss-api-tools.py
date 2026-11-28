@@ -940,6 +940,13 @@ def get_args(batch_args_line=None):
     {LG}%(prog)s set_odp_task_state --all --state disable --node 192.168.0.220{ENDF}
     {LG}%(prog)s set_odp_task_state --all --state enable --node 192.168.0.220{ENDF}
 
+
+{} {BOLD}Restart ODP tasks{END}.
+
+    Restart all ODP tasks on the specified node using the REST API restart operation.
+
+    {LG}%(prog)s restart_odp_tasks --all --node 192.168.0.220{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1010,7 +1017,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1059,7 +1066,7 @@ def get_args(batch_args_line=None):
         '--all',
         dest='all_odp_tasks',
         action='store_true',
-        help='Apply set_odp_task_state to every ODP task on the node.'
+        help='Apply set_odp_task_state or restart_odp_tasks to every ODP task on the node.'
     )
     parser.add_argument(
         '--destination_flag',
@@ -1670,14 +1677,19 @@ def get_args(batch_args_line=None):
             parser.error('set_odp_task_state requires --state')
         if (task_name is not None) == all_odp_tasks or (task_name is not None and not task_name.strip()):
             parser.error('set_odp_task_state requires exactly one of --task_name or --all')
+    elif action == 'restart_odp_tasks':
+        if not all_odp_tasks:
+            parser.error('restart_odp_tasks requires --all')
+        if odp_task_state is not None:
+            parser.error('--state is only supported by set_odp_task_state')
     elif odp_task_state is not None or all_odp_tasks:
-        parser.error('--state and --all are only supported by set_odp_task_state')
+        parser.error('--state is for set_odp_task_state; --all is for set_odp_task_state and restart_odp_tasks')
 
     if action == 'get_odp_task' and not (task_name and task_name.strip()):
         parser.error('get_odp_task requires --task_name')
     if action not in ('get_odp_task', 'set_odp_task_state') and task_name is not None:
         parser.error('--task_name is only supported by get_odp_task and set_odp_task_state')
-    if action in ('list_odp_tasks', 'get_odp_task', 'set_odp_task_state') and not args['nodes']:
+    if action in ('list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('get_destination_flag', 'set_destination_flag'):
@@ -1876,7 +1888,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5152,6 +5164,13 @@ def set_odp_task_state():
         print(f'{task_name}: {state}')
 
 
+def restart_odp_tasks():
+    post('/odp/restart-tasks')
+    if error:
+        sys_exit_with_timestamp(f'Error: Could not restart ODP tasks: {error}')
+    print('ODP restart request accepted.')
+
+
 def command_processor() :
 
     print()
@@ -5231,6 +5250,9 @@ def command_processor() :
 
     elif action == 'set_odp_task_state':
         set_odp_task_state()
+
+    elif action == 'restart_odp_tasks':
+        restart_odp_tasks()
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
