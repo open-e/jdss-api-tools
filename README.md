@@ -26,6 +26,7 @@ list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
+rollback_snapshot
 </pre>
 
 <b>Commands description:</b>
@@ -794,6 +795,15 @@ create_odp_task               	modify_odp_task               	create_snapshot
         jdss-api-tools.exe create_snapshot --node 192.168.0.220 --pool Pool-0 --volume zvol01 --snapshot before-upgrade
         jdss-api-tools.exe create_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade
 
+
+56. <b>Preview a snapshot rollback</b>.
+
+    Preview which snapshots and clones would be affected by a rollback.
+    Show the counts reported by REST API and names when they can be matched to those counts.
+    This command requires --preview and only reads information from the node.
+
+        jdss-api-tools.exe rollback_snapshot --preview --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -863,4 +873,5 @@ list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
+rollback_snapshot
 </pre>

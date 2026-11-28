@@ -1028,6 +1028,15 @@ def get_args(batch_args_line=None):
     {LG}%(prog)s create_snapshot --node 192.168.0.220 --pool Pool-0 --volume zvol01 --snapshot before-upgrade{ENDF}
     {LG}%(prog)s create_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade{ENDF}
 
+
+{} {BOLD}Preview a snapshot rollback{END}.
+
+    Preview which snapshots and clones would be affected by a rollback.
+    Show the counts reported by REST API and names when they can be matched to those counts.
+    This command requires --preview and only reads information from the node.
+
+    {LG}%(prog)s rollback_snapshot --preview --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1098,7 +1107,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1298,6 +1307,11 @@ def get_args(batch_args_line=None):
         '--cluster',
         metavar='name',
         help='Enter the cluster name'
+    )
+    parser.add_argument(
+        '--preview',
+        action='store_true',
+        help='Preview the impact of rollback_snapshot without changing the resource.'
     )
     parser.add_argument(
         '--snapshot',
@@ -1833,11 +1847,15 @@ def get_args(batch_args_line=None):
     elif disk_id is not None:
         parser.error('--disk_id is only supported by disk_health')
 
-    if action == 'create_snapshot':
+    if action in ('create_snapshot', 'rollback_snapshot'):
         snapshot = args['snapshot']
         if not (pool_name and len(pool_name) == 1 and volume_name and volume_name.strip()
                 and snapshot and snapshot.strip() and args['nodes']):
-            parser.error('create_snapshot requires one --node, one --pool, --volume and --snapshot')
+            parser.error(f'{action} requires one --node, one --pool, --volume and --snapshot')
+    if action == 'rollback_snapshot' and not args['preview']:
+        parser.error('rollback_snapshot requires --preview')
+    if action != 'rollback_snapshot' and args['preview']:
+        parser.error('--preview is only supported by rollback_snapshot')
 
     if action == 'list_iscsi_sessions':
         if not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2053,7 +2071,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5502,6 +5520,67 @@ def list_iscsi_sessions():
     print_table(rows)
 
 
+def rollback_snapshot():
+    collection = 'nas-volumes' if check_given_volume_name() == 'dataset' else 'volumes'
+    resource = f'{pool_name}/{volume_name}'
+    pool = quote(pool_name, safe='')
+    volume = quote(volume_name, safe='')
+    snapshot = quote(snapshot_name, safe='')
+    endpoint = f'/pools/{pool}/{collection}/{volume}/snapshots'
+
+    impact = get(f'{endpoint}/{snapshot}/rollback')
+    if error or not isinstance(impact, dict) or any(
+        type(impact.get(key)) is not int or impact[key] < 0 for key in ('snapshots', 'clones')
+    ):
+        sys_exit_with_timestamp(f'Error: Could not preview rollback of {resource}@{snapshot_name}: {error or "unexpected response"}')
+
+    print(f'Rollback preview for {resource}@{snapshot_name}')
+    print(f'API counts: {impact["snapshots"]} snapshot(s), {impact["clones"]} clone(s)')
+    if type(impact.get('shares')) is int:
+        print(f'API share count: {impact["shares"]}')
+    if not (impact['snapshots'] or impact['clones']):
+        return
+
+    newer = newer_snapshot_names(endpoint, snapshot_name)
+    if newer is None or len(newer) != impact['snapshots']:
+        print('Snapshot and clone names could not be matched to the API counts.')
+        return
+
+    if newer:
+        print('Newer snapshots:')
+        for name in newer:
+            print(f'  {resource}@{name}')
+
+    if impact['clones']:
+        clones = set()
+        for name in newer:
+            entries = get(f'{endpoint}/{quote(name, safe="")}/clones')
+            if error or not isinstance(entries, list) or any(
+                not isinstance(item, dict) or not (item.get('full_name') or item.get('name')) for item in entries
+            ):
+                break
+            clones.update(item.get('full_name') or item['name'] for item in entries)
+        else:
+            if len(clones) == impact['clones']:
+                print('Clones of newer snapshots:')
+                for name in sorted(clones):
+                    print(f'  {name}')
+                return
+        print('Clone names could not be matched to the API count.')
+
+
+def newer_snapshot_names(endpoint, target):
+    result = get(endpoint)
+    if error or not isinstance(result, dict) or not isinstance(result.get('entries'), list):
+        return None
+    try:
+        order = {entry['name']: int(entry['createtxg']) for entry in result['entries']}
+        target_txg = order[target]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return [name for name, txg in sorted(order.items(), key=lambda item: item[1]) if txg > target_txg]
+
+
 def command_processor() :
 
     print()
@@ -5605,6 +5684,9 @@ def command_processor() :
 
     elif action == 'create_snapshot':
         create_snapshot(check_given_volume_name(), name=snapshot_name)
+
+    elif action == 'rollback_snapshot':
+        rollback_snapshot()
 
     elif action == 'create_volume':
         create_volume(storage_volume_type)
