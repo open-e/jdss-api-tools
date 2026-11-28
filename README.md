@@ -24,7 +24,8 @@ import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
-list_disks                    	</pre>
+list_disks                    	download_logs
+</pre>
 
 <b>Commands description:</b>
 
@@ -746,6 +747,14 @@ list_disks                    	</pre>
 
         jdss-api-tools.exe list_disks --node 192.168.0.220
 
+51. <b>Download logs</b>.
+
+    Download the node's log package to --directory, or to the current directory if omitted.
+    The filename includes the node IP address. The extension follows the archive format.
+
+        jdss-api-tools.exe download_logs --node 192.168.0.220 --directory Downloads
+
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -813,4 +822,5 @@ import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
 list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
-list_disks                    	</pre>
+list_disks                    	download_logs
+</pre>

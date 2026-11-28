@@ -118,7 +118,7 @@ download and install "Microsoft Visual C++ 2010 Redistributable Package (x86)": 
 2025-05-29  add visible=True for SMB in create_share func
 """
 
-import os, sys, re, time, string, datetime, argparse, json, ping3, requests, urllib3
+import os, sys, re, time, string, datetime, argparse, json, tempfile, ping3, requests, urllib3
 from colorama import init, Fore, Style
 from urllib.parse import quote
 
@@ -161,16 +161,16 @@ def get(endpoint):
     return call_requests('GET',endpoint)
 def put(endpoint,data={}):
     return call_requests('PUT',endpoint,data)
-def post(endpoint,data={}):
-    return call_requests('POST',endpoint,data)
+def post(endpoint, data={}, *, stream=False):
+    return call_requests('POST', endpoint, data, stream=stream)
 def delete(endpoint,data={}):
     return call_requests('DELETE',endpoint,data)
 def api_connection_test_passed():
     return call_requests('GET','/conn_test') # 'OK': if passed, '': if not passed
     
-def call_requests(method,endpoint,data = None):
+def call_requests(method, endpoint, data=None, *, stream=False):
     global error, timeouted
-    api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart')) or action == 'initialize' else '/api/v3'
+    api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart', '/system/logs/download-logs')) or action == 'initialize' else '/api/v3'
     response = error = err = error_message = None
     http_code = 0; timeouted = False
     if endpoint not in '/conn_test': wait_for_node()
@@ -179,9 +179,17 @@ def call_requests(method,endpoint,data = None):
                  PUT    = requests.put,
                  POST   = requests.post,
                  DELETE = requests.delete)[method](url=f"https://{node}:{api_port}/{api_version.lstrip('/')}/{endpoint.lstrip('/')}",
-                                                   json=data, auth=(api_user, api_password), timeout=api_timeout, verify=False)
+                                                   json=data, auth=(api_user, api_password), timeout=api_timeout, verify=False,
+                                                   stream=stream)
 
         http_code = r.status_code
+        if stream and http_code == 200:
+            error = ''
+            return r
+        if stream and http_code in (201, 204):
+            r.close()
+            error = f'unexpected HTTP status {http_code}'
+            return ''
         if endpoint.strip('/').startswith('settings') and endpoint.endswith('.cnf'): # binary output for download settings
             response = r.content
         else:
@@ -974,6 +982,14 @@ def get_args(batch_args_line=None):
 
     {LG}%(prog)s list_disks --node 192.168.0.220{ENDF}
 
+
+{} {BOLD}Download logs{END}.
+
+    Download the node's log package to --directory, or to the current directory if omitted.
+    The filename includes the node IP address. The extension follows the archive format.
+
+    {LG}%(prog)s download_logs --node 192.168.0.220 --directory Downloads{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1044,7 +1060,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1565,7 +1581,7 @@ def get_args(batch_args_line=None):
         '--directory',
         metavar='directory',
         default='',
-        help='Enter the directory where the settings file will be saved. Default is current directory'
+        help='Directory for downloaded settings or logs. Defaults to the current directory.'
     )
     parser.add_argument(
         '--keep_settings',
@@ -1730,7 +1746,7 @@ def get_args(batch_args_line=None):
         parser.error(f'{action} requires one --node')
 
     disk_id = args['disk_id']
-    if action in ('disk_health', 'list_disks') and not args['nodes']:
+    if action in ('disk_health', 'list_disks', 'download_logs') and not args['nodes']:
         parser.error(f'{action} requires one --node')
     if action == 'disk_health':
         if disk_id is not None and not disk_id.strip():
@@ -1944,7 +1960,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -4153,6 +4169,56 @@ def info():
         print_san_snapshots_details(header,fields)
 
 
+def download_logs():
+    output_directory = os.path.abspath(directory or '.')
+    if not os.path.isdir(output_directory):
+        sys_exit_with_timestamp(f'Error: Download directory does not exist: {output_directory}')
+
+    response = post('/system/logs/download-logs', stream=True)
+    if error or not response:
+        sys_exit_with_timestamp(f'Error: Could not download logs from {node}: {error or "no response"}')
+
+    temporary_path = None
+    try:
+        with response:
+            chunks = response.iter_content(chunk_size=1024 * 1024)
+            prefix = bytearray()
+            for chunk in chunks:
+                prefix.extend(chunk)
+                if len(prefix) >= 512:
+                    break
+            formats = (
+                (b'BZh', '.tar.bz2'),
+                (b'\x1f\x8b', '.tar.gz'),
+                (b'\xfd7zXZ\x00', '.tar.xz'),
+                (b'PK\x03\x04', '.zip'),
+                (b'PK\x05\x06', '.zip'),
+            )
+            extension = next((suffix for magic, suffix in formats if prefix.startswith(magic)), None)
+            if extension is None:
+                if prefix[257:262] != b'ustar':
+                    raise ValueError('unexpected or empty log archive')
+                extension = '.tar'
+
+            stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+            with tempfile.NamedTemporaryFile(dir=output_directory, prefix=f'jdss-logs-{node}-{stamp}-',
+                                             suffix='.part', delete=False) as output:
+                temporary_path = output.name
+                output.write(prefix)
+                for chunk in chunks:
+                    output.write(chunk)
+            archive_path = os.path.splitext(temporary_path)[0] + extension
+            os.replace(temporary_path, archive_path)
+            temporary_path = None
+    except (OSError, ValueError, requests.exceptions.RequestException) as exc:
+        sys_exit_with_timestamp(f'Error: Could not save logs from {node}: {exc}')
+    finally:
+        if temporary_path is not None:
+            os.unlink(temporary_path)
+
+    print_with_timestamp(f'Logs from {node} saved to {archive_path}')
+
+
 def download_settings():
     ''' Download system settings and save into file in provided directory
     '''
@@ -5511,6 +5577,9 @@ def command_processor() :
 
     elif action == 'download_settings':
         download_settings()
+
+    elif action == 'download_logs':
+        download_logs()
 
     elif action == 'list_snapshots':
         list_snapshots()
