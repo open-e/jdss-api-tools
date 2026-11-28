@@ -22,6 +22,7 @@ list_snapshots                	shutdown                      	reboot
 batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
+list_odp_tasks                	get_odp_task
 </pre>
 
 <b>Commands description:</b>
@@ -684,6 +685,20 @@ initialize                    	get_destination_flag          	set_destination_fl
 
     The cli --enable will set default password "admin" and default port 22223
 
+44. <b>List ODP tasks</b>.
+
+    Show configured tasks on the specified node, including their enabled state and retention plans.
+
+        jdss-api-tools.exe list_odp_tasks --node 192.168.0.220
+
+
+45. <b>Get ODP task</b>.
+
+    Show the complete task configuration as formatted JSON. Use the task name from list_odp_tasks.
+
+        jdss-api-tools.exe get_odp_task --task_name Pool-0/vol01 --node 192.168.0.220
+
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -749,4 +764,5 @@ list_snapshots                	shutdown                      	reboot
 batch_setup                   	create_factory_setup_files    	activate
 import                        	export                        	cli
 initialize                    	get_destination_flag          	set_destination_flag
+list_odp_tasks                	get_odp_task
 </pre>

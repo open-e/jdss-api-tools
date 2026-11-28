@@ -118,7 +118,7 @@ download and install "Microsoft Visual C++ 2010 Redistributable Package (x86)": 
 2025-05-29  add visible=True for SMB in create_share func
 """
 
-import os, sys, re, time, string, datetime, argparse, ping3, requests, urllib3
+import os, sys, re, time, string, datetime, argparse, json, ping3, requests, urllib3
 from colorama import init, Fore, Style
 from urllib.parse import quote
 
@@ -913,6 +913,21 @@ def get_args(batch_args_line=None):
 
     The cli --enable will set default password "admin" and default port 22223
 
+
+{} {BOLD}List ODP tasks{END}.
+
+    Show configured tasks on the specified node, including their enabled state and retention plans.
+
+    {LG}%(prog)s list_odp_tasks --node 192.168.0.220{ENDF}
+
+
+{} {BOLD}Get ODP task{END}.
+
+    Show the complete task configuration as formatted JSON. Use the task name from list_odp_tasks.
+
+    {LG}%(prog)s get_odp_task --task_name Pool-0/vol01 --node 192.168.0.220{ENDF}
+
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -983,7 +998,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1018,6 +1033,10 @@ def get_args(batch_args_line=None):
         metavar='name',
         #default='auto',  #
         help='Enter required volume name. Default=auto, volume name will be auto-generated'
+    )
+    parser.add_argument(
+        '--task_name',
+        help='ODP task name for get_odp_task, as shown by list_odp_tasks (for example Pool-0/vol01).'
     )
     parser.add_argument(
         '--destination_flag',
@@ -1601,7 +1620,7 @@ def get_args(batch_args_line=None):
     global pool_based_consecutive_number_generator
     #global cluster_pool_names
     global target_name, cluster_name, quantity, start_with, zvols_per_target, increment
-    global scrub_action, initialize_action, destination_flag
+    global scrub_action, initialize_action, destination_flag, task_name
     global day_of_the_month, month_of_the_year, day_of_the_week, hour, minute, setup_files
     global all_snapshots, all_dataset_snapshots, all_zvol_snapshots, online
     global force, recovery_import, ignore_missing_write_log, ignore_unfinished_resilver
@@ -1614,6 +1633,14 @@ def get_args(batch_args_line=None):
     pool_name                   = args['pool']
     volume_name                 = args['volume']
     destination_flag            = args['destination_flag']
+    task_name                   = args['task_name']
+
+    if action == 'get_odp_task' and not (task_name and task_name.strip()):
+        parser.error('get_odp_task requires --task_name')
+    if action != 'get_odp_task' and task_name is not None:
+        parser.error('--task_name is only supported by get_odp_task')
+    if action in ('list_odp_tasks', 'get_odp_task') and not args['nodes']:
+        parser.error(f'{action} requires one --node')
 
     if action in ('get_destination_flag', 'set_destination_flag'):
         if not pool_name or len(pool_name) != 1 or not volume_name:
@@ -1811,7 +1838,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5027,6 +5054,34 @@ def destination_flag_command():
     print('enabled' if enabled else 'disabled')
 
 
+def list_odp_tasks():
+    result = get('/odp/tasks')
+    if error or not isinstance(result, dict) or not isinstance(result.get('entries'), list):
+        sys_exit_with_timestamp(f'Error: Could not list ODP tasks: {error or "unexpected response"}')
+
+    tasks = result['entries']
+    if not tasks:
+        print('No ODP tasks configured.')
+        return
+
+    for task in tasks:
+        if not isinstance(task, dict) or not isinstance(task.get('name'), str):
+            sys_exit_with_timestamp('Error: Unexpected ODP task entry')
+        print(f"{task['name']} (enabled: {task.get('enabled', 'unknown')})")
+        print(f"  Source retention: {task.get('plan') or '-'}")
+        for destination in task.get('destinations') or []:
+            print(f"  Destination: {destination['dataset']} (retention: {destination.get('plan') or '-'})")
+
+
+def get_odp_task():
+    task_path = quote(task_name, safe='/')
+    result = get(f'/odp/tasks/{task_path}')
+    if error or not isinstance(result, dict) or result.get('name') != task_name:
+        sys_exit_with_timestamp(f'Error: Could not read ODP task {task_name}: {error or "unexpected response"}')
+
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
 def command_processor() :
 
     print()
@@ -5097,6 +5152,12 @@ def command_processor() :
 
     elif action in ('get_destination_flag', 'set_destination_flag'):
         destination_flag_command()
+
+    elif action == 'list_odp_tasks':
+        list_odp_tasks()
+
+    elif action == 'get_odp_task':
+        get_odp_task()
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
