@@ -1037,6 +1037,16 @@ def get_args(batch_args_line=None):
 
     {LG}%(prog)s rollback_snapshot --preview --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade{ENDF}
 
+
+{} {BOLD}Delete a volume{END}.
+
+    Delete the named zvol or NAS dataset. This operation requires --confirm.
+    The command refuses to delete resources with snapshots and does not request recursive deletion.
+    It checks the pool's resource list after deletion.
+
+    {LG}%(prog)s delete_volume --node 192.168.0.220 --pool Pool-0 --volume zvol01 --confirm{ENDF}
+    {LG}%(prog)s delete_volume --node 192.168.0.220 --pool Pool-0 --volume vol01 --confirm{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1107,7 +1117,7 @@ def get_args(batch_args_line=None):
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1307,6 +1317,11 @@ def get_args(batch_args_line=None):
         '--cluster',
         metavar='name',
         help='Enter the cluster name'
+    )
+    parser.add_argument(
+        '--confirm',
+        action='store_true',
+        help='Confirm permanent deletion of the resource specified in delete_volume.'
     )
     parser.add_argument(
         '--preview',
@@ -1847,6 +1862,14 @@ def get_args(batch_args_line=None):
     elif disk_id is not None:
         parser.error('--disk_id is only supported by disk_health')
 
+    if action == 'delete_volume':
+        if not (pool_name and len(pool_name) == 1 and volume_name and volume_name.strip() and args['nodes']):
+            parser.error('delete_volume requires one --node, one --pool and --volume')
+        if not args['confirm']:
+            parser.error('delete_volume requires --confirm')
+    elif args['confirm']:
+        parser.error('--confirm is only supported by delete_volume')
+
     if action in ('create_snapshot', 'rollback_snapshot'):
         snapshot = args['snapshot']
         if not (pool_name and len(pool_name) == 1 and volume_name and volume_name.strip()
@@ -2071,7 +2094,7 @@ def get_args(batch_args_line=None):
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5581,6 +5604,33 @@ def newer_snapshot_names(endpoint, target):
     return [name for name, txg in sorted(order.items(), key=lambda item: item[1]) if txg > target_txg]
 
 
+def delete_volume():
+    collection = 'nas-volumes' if check_given_volume_name() == 'dataset' else 'volumes'
+    pool = quote(pool_name, safe='')
+    volume = quote(volume_name, safe='')
+    collection_path = f'/pools/{pool}/{collection}'
+    endpoint = f'{collection_path}/{volume}'
+    resource = f'{pool_name}/{volume_name}'
+
+    snapshots = get(f'{endpoint}/snapshots')
+    if error or not isinstance(snapshots, dict) or not isinstance(snapshots.get('entries'), list):
+        sys_exit_with_timestamp(f'Error: Could not check snapshots for {resource}: {error or "unexpected response"}')
+    if snapshots['entries'] or snapshots.get('results', 0):
+        sys_exit_with_timestamp(f'Error: {resource} has snapshots; delete_volume requires a resource without snapshots')
+
+    options = {'recursively_children': False, 'recursively_dependents': False, 'force_umount': False}
+    delete(endpoint, options if collection == 'volumes' else {})
+    if error:
+        sys_exit_with_timestamp(f'Error: Could not delete {resource}: {error}')
+
+    remaining = get(collection_path)
+    if error or not isinstance(remaining, list):
+        sys_exit_with_timestamp(f'Error: Could not verify deletion of {resource}: {error or "unexpected response"}')
+    if any(item.get('name') in (volume_name, resource) for item in remaining):
+        sys_exit_with_timestamp(f'Error: {resource} is still listed after deletion')
+    print_with_timestamp(f'Deleted {resource}')
+
+
 def command_processor() :
 
     print()
@@ -5687,6 +5737,9 @@ def command_processor() :
 
     elif action == 'rollback_snapshot':
         rollback_snapshot()
+
+    elif action == 'delete_volume':
+        delete_volume()
 
     elif action == 'create_volume':
         create_volume(storage_volume_type)

@@ -26,7 +26,7 @@ list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
-rollback_snapshot
+rollback_snapshot             	delete_volume
 </pre>
 
 <b>Commands description:</b>
@@ -804,6 +804,16 @@ rollback_snapshot
 
         jdss-api-tools.exe rollback_snapshot --preview --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade
 
+
+57. <b>Delete a volume</b>.
+
+    Delete the named zvol or NAS dataset. This operation requires --confirm.
+    The command refuses to delete resources with snapshots and does not request recursive deletion.
+    It checks the pool's resource list after deletion.
+
+        jdss-api-tools.exe delete_volume --node 192.168.0.220 --pool Pool-0 --volume zvol01 --confirm
+        jdss-api-tools.exe delete_volume --node 192.168.0.220 --pool Pool-0 --volume vol01 --confirm
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -873,5 +883,5 @@ list_odp_tasks                	get_odp_task                  	set_odp_task_state
 restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
-rollback_snapshot
+rollback_snapshot             	delete_volume
 </pre>
