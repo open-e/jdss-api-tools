@@ -1137,6 +1137,15 @@ info and list_snapshots return an array with one report per node. The info JSON 
 
     {LG}%(prog)s generate_readme --directory .{ENDF}
 
+
+{} {BOLD}Delete a named snapshot{END}.
+
+    Delete one named snapshot of a zvol or NAS dataset. The resource type is detected automatically.
+    This operation requires --confirm and does not request recursive deletion.
+
+    {LG}%(prog)s delete_snapshot --node 192.168.0.220 --pool Pool-0 --volume zvol01 --snapshot before-upgrade --confirm{ENDF}
+    {LG}%(prog)s delete_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade --confirm{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1207,7 +1216,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1411,7 +1420,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     parser.add_argument(
         '--confirm',
         action='store_true',
-        help='Confirm delete_volume, restore_settings, or rollback_snapshot on the specified node.'
+        help='Confirm delete_volume, delete_snapshot, restore_settings, or rollback_snapshot.'
     )
     parser.add_argument(
         '--preview',
@@ -2013,18 +2022,20 @@ info and list_snapshots return an array with one report per node. The info JSON 
             parser.error('restore_settings requires one --node, --settings_file and --scope')
         if not args['confirm']:
             parser.error('restore_settings requires --confirm')
-    elif args['confirm'] and action != 'rollback_snapshot':
-        parser.error('--confirm is only supported by delete_volume, restore_settings and rollback_snapshot')
+    elif args['confirm'] and action not in ('rollback_snapshot', 'delete_snapshot'):
+        parser.error('--confirm is only supported by delete_volume, delete_snapshot, restore_settings and rollback_snapshot')
     settings_file = args['settings_file']
     settings_scope = args['scope']
     if action != 'restore_settings' and (settings_file is not None or settings_scope is not None):
         parser.error('--settings_file and --scope are only supported by restore_settings')
 
-    if action in ('create_snapshot', 'rollback_snapshot'):
+    if action in ('create_snapshot', 'rollback_snapshot', 'delete_snapshot'):
         snapshot = args['snapshot']
         if not (pool_name and len(pool_name) == 1 and volume_name and volume_name.strip()
                 and snapshot and snapshot.strip() and args['nodes']):
             parser.error(f'{action} requires one --node, one --pool, --volume and --snapshot')
+    if action == 'delete_snapshot' and not args['confirm']:
+        parser.error('delete_snapshot requires --confirm')
     if action == 'rollback_snapshot':
         if args['preview'] == args['confirm']:
             parser.error('rollback_snapshot requires exactly one of --preview or --confirm')
@@ -2247,7 +2258,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -3009,14 +3020,22 @@ def delete_snapshots(vol_type):
 
 
 def delete_snapshot(vol_type, snapshot_name):
-    #data = {'recursively_dependents':True}
-    if vol_type in 'volume':
-        delete( f"/pools/{pool_name}/volumes/{volume_name}/snapshots/{snapshot_name}" )
-    if vol_type in 'dataset':
-        delete( f"/pools/{pool_name}/nas-volumes/{volume_name}/snapshots/{snapshot_name}" )
-    return not bool(error) # false if error
-    
-    
+    collection = 'volumes' if vol_type == 'volume' else 'nas-volumes'
+    pool = quote(pool_name, safe='')
+    volume = quote(volume_name, safe='')
+    snapshot = quote(snapshot_name, safe='')
+    delete(f'/pools/{pool}/{collection}/{volume}/snapshots/{snapshot}')
+    return error == ''
+
+
+def delete_named_snapshot():
+    vol_type = check_given_volume_name()
+    name = f'{pool_name}/{volume_name}@{snapshot_name}'
+    if not delete_snapshot(vol_type, snapshot_name):
+        sys_exit_with_timestamp(f'Error: Could not delete {name}: {error or "no response"}')
+    print_with_timestamp(f'Deleted snapshot {name}')
+
+
 def get_snapshot_clones(snapshot_name):
     clones = clones_names = None
     if vol_type in 'volume':
@@ -5993,6 +6012,9 @@ def dispatch_command():
 
     elif action == 'rollback_snapshot':
         return rollback_snapshot()
+
+    elif action == 'delete_snapshot':
+        delete_named_snapshot()
 
     elif action == 'delete_volume':
         delete_volume()
