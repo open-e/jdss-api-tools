@@ -6,6 +6,10 @@
 
 
 REST API readiness is checked directly over HTTPS. An ICMP echo reply is not required.
+REST API operations prefer v4. For compatible operations, the tool selects v3 if the node
+does not support the v4 connection endpoint. Read-only requests may also fall back when
+the v4 endpoint is unavailable. Use --api_version v3 or --api_version v4 to select a version
+explicitly. Operations that require v4 never fall back.
 
 
 <b>Commands:</b>

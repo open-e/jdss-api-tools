@@ -158,37 +158,71 @@ target_name_prefix= "iqn.%s-%s.iscsi:jdss.target" % (time.strftime("%Y"),time.st
 zvol_name_prefix = 'zvol00'
 
 
-def get(endpoint):
-    return call_requests('GET',endpoint)
-def put(endpoint,data={}):
-    return call_requests('PUT',endpoint,data)
-def post(endpoint, data={}, *, stream=False, files=None):
-    return call_requests('POST', endpoint, data, stream=stream, files=files)
-def delete(endpoint,data={}):
-    return call_requests('DELETE',endpoint,data)
+def get(endpoint, *, api_version='auto'):
+    return call_requests('GET', endpoint, api_version=api_version)
+
+
+def put(endpoint, data={}, *, api_version='auto'):
+    return call_requests('PUT', endpoint, data, api_version=api_version)
+
+
+def post(endpoint, data={}, *, stream=False, files=None, api_version='auto'):
+    return call_requests('POST', endpoint, data, stream=stream, files=files, api_version=api_version)
+
+
+def delete(endpoint, data={}, *, api_version='auto'):
+    return call_requests('DELETE', endpoint, data, api_version=api_version)
+
+
+def select_api_version(target_node, requested_version):
+    version = 'v4' if requested_version == 'auto' else requested_version
+    result = request_api('GET', '/conn_test', version, target_node, timeout=(3, 5))
+    if api_http_status == 200 and result == 'OK':
+        return version
+    if requested_version == 'auto' and api_http_status in (404, 405, 501):
+        result = request_api('GET', '/conn_test', 'v3', target_node, timeout=(3, 5))
+        if api_http_status == 200 and result == 'OK':
+            return 'v3'
+    return None
+
+
 def api_connection_test_passed(target_node=None):
-    return call_requests('GET', '/conn_test', target_node=target_node) == 'OK'
-    
-def call_requests(method, endpoint, data=None, *, stream=False, files=None, target_node=None):
-    global error, timeouted
-    api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart', '/system/logs/download-logs')) or action in ('initialize', 'list_iscsi_sessions') else '/api/v3'
-    response = error = err = error_message = None
-    http_code = 0; timeouted = False
-    is_probe = endpoint == '/conn_test'
-    if not is_probe:
-        wait_for_node()
-    request_node = target_node or node
-    timeout = (3, 5) if is_probe else api_timeout
+    return select_api_version(target_node or node, preferred_api_version) is not None
+
+
+def call_requests(method, endpoint, data=None, *, stream=False, files=None, api_version='auto'):
+    if api_version != 'auto' and preferred_api_version not in ('auto', api_version):
+        sys_exit_with_timestamp(f'Error: {endpoint} requires REST API {api_version}')
+    requested_version = preferred_api_version if api_version == 'auto' else api_version
+    version = wait_for_node(requested_version)
+    result = request_api(method, endpoint, version, node, data, stream=stream, files=files)
+
+    route_missing = api_http_status == 404 and isinstance(error, str) and error.startswith(
+        'The requested URL was not found on the server'
+    )
+    if method == 'GET' and requested_version == 'auto' and version == 'v4' and (
+        route_missing or api_http_status in (405, 501)
+    ):
+        result = request_api(method, endpoint, 'v3', node, data, stream=stream, files=files)
+    return result
+
+
+def request_api(method, endpoint, version, request_node, data=None, *, stream=False, files=None, timeout=None):
+    global error, timeouted, api_http_status
+    response = error = error_message = None
+    api_http_status = 0
+    timeouted = False
+    timeout = api_timeout if timeout is None else timeout
     try:
         r = dict(GET    = requests.get,
                  PUT    = requests.put,
                  POST   = requests.post,
-                 DELETE = requests.delete)[method](url=f"https://{request_node}:{api_port}/{api_version.lstrip('/')}/{endpoint.lstrip('/')}",
+                 DELETE = requests.delete)[method](url=f"https://{request_node}:{api_port}/api/{version}/{endpoint.lstrip('/')}",
                                                    json=data if files is None else None, files=files,
                                                    auth=(api_user, api_password), timeout=timeout, verify=False,
                                                    stream=stream)
 
-        http_code = r.status_code
+        http_code = api_http_status = r.status_code
         if stream and http_code == 200:
             error = ''
             return r
@@ -206,17 +240,21 @@ def call_requests(method, endpoint, data=None, *, stream=False, files=None, targ
         if endpoint in ('/power/reboot','/power/shutdown') and force:
             return '' ## after the force down the node is GONE
         timeouted = 'ConnectTimeoutError' in str(err)
-    #200, 201 or 204 = success, but JSONDecodeError passible        
-    error = '' if http_code in (200,201,204) else error_message if error_message else http_code
+    error = '' if api_http_status in (200, 201, 204) else error_message or api_http_status
     return '' if response is None else response
 
 
-def wait_for_node():
+def wait_for_node(requested_version=None):
+    if requested_version is None:
+        requested_version = preferred_api_version
     waiting_dots_printed = False
 
     counter = 0; repeat = 1000
     while True:
-        if not api_connection_test_passed():
+        version = select_api_version(node, requested_version)
+        if version is None:
+            if api_http_status in (401, 403, 404, 405, 501):
+                sys_exit_with_timestamp(f'Error: REST API readiness check failed on {node}:{api_port} (HTTP {api_http_status}): {error}')
             if counter in (2,3):
                 print_with_timestamp(f"The REST API on {node}:{api_port} is not ready over HTTPS")
             elif counter == 4:
@@ -233,7 +271,7 @@ def wait_for_node():
                 else:
                     print_with_timestamp(f"Node {node} is running")
                 to_print_timestamp_msg[node] = False
-            break
+            return version
         counter += 1
         time.sleep(3)
         if counter == repeat:   ## Connection timed out
@@ -249,6 +287,10 @@ def get_args(batch_args_line=None):
 
 
 REST API readiness is checked directly over HTTPS. An ICMP echo reply is not required.
+REST API operations prefer v4. For compatible operations, the tool selects v3 if the node
+does not support the v4 connection endpoint. Read-only requests may also fall back when
+the v4 endpoint is unavailable. Use --api_version v3 or --api_version v4 to select a version
+explicitly. Operations that require v4 never fall back.
 
 
 {BOLD}Commands:{END}
@@ -1517,6 +1559,12 @@ REST API readiness is checked directly over HTTPS. An ICMP echo reply is not req
         help='Administrator password. Default=admin'
     )
     parser.add_argument(
+        '--api_version',
+        choices=['auto', 'v3', 'v4'],
+        default='auto',
+        help='REST API version. Auto prefers v4 and falls back to v3 for compatible operations.'
+    )
+    parser.add_argument(
         '--port',
         metavar='port',
         default=82,
@@ -1792,6 +1840,7 @@ REST API readiness is checked directly over HTTPS. An ICMP echo reply is not req
                 args[key] = ""
 
     global api_port, api_user, api_password, action, pool_name, pools_names, volume_name
+    global preferred_api_version
     global storage_type, storage_volume_type, size, new_size, blocksize, recordsize, quota
     global reservation, sync, logbias, sparse, primarycache, secondarycache, compression, dedup
     global snapshot_name, properties, nodes, ping_nodes, node, delay, menu, older_than
@@ -1812,6 +1861,7 @@ REST API readiness is checked directly over HTTPS. An ICMP echo reply is not req
     global to_print_timestamp_msg, keep_settings, directory, enabled
     global settings_file, settings_scope
 
+    preferred_api_version       = args['api_version']
     api_port                    = args['port']
     api_user                    = args['user']
     api_password                = args['pswd']
@@ -3347,7 +3397,7 @@ def initialize():
         if initialize_action in ('start', 'cancel', 'suspend'):
             endpoint = f"/pools/{pool_name}/initialize"
             action_message = f"Sending initialize {initialize_action} request to {pool_name} on : {node}"
-            post(endpoint, dict(action=initialize_action))
+            post(endpoint, dict(action=initialize_action), api_version='v4')
 
     ## print initialize pools details : not impemented yet
     #    header = tuple('pool  state  initialize_start_time  end_time  rate  mins_left  examined  %        total'.split())
@@ -4330,7 +4380,7 @@ def download_logs():
     destination = output_directory if directory else f'the current directory ({output_directory})'
     print(f'{time_stamp()}  Starting log download to {destination}. Please wait.', flush=True)
 
-    response = post('/system/logs/download-logs', stream=True)
+    response = post('/system/logs/download-logs', stream=True, api_version='v4')
     if error or not response:
         sys_exit_with_timestamp(f'Error: Could not download logs from {node}: {error or "no response"}')
 
@@ -5360,7 +5410,7 @@ def read_jbods_and_create_pool(choice='0'):
 
 
 def read_destination_flag(collection, resource_name):
-    result = get(f'/odp/{collection}')
+    result = get(f'/odp/{collection}', api_version='v4')
     if error or not isinstance(result, dict) or not isinstance(result.get('entries'), list):
         sys_exit_with_timestamp(f'Error: Could not read ODP {collection}: {error or "unexpected response"}')
 
@@ -5391,7 +5441,7 @@ def destination_flag_command():
     if action == 'set_destination_flag' and enabled != requested_enabled:
         resource = quote(volume_name, safe='')
         operation = 'set-destination-flag' if requested_enabled else 'detach'
-        post(f'/odp/{collection}/{pool}/{resource}/{operation}')
+        post(f'/odp/{collection}/{pool}/{resource}/{operation}', api_version='v4')
         if error:
             sys_exit_with_timestamp(f'Error: Could not {destination_flag} ODP destination flag for {resource_name}: {error}')
         enabled = read_destination_flag(collection, resource_name)
@@ -5403,7 +5453,7 @@ def destination_flag_command():
 
 
 def read_odp_tasks():
-    result = get('/odp/tasks')
+    result = get('/odp/tasks', api_version='v4')
     if error or not isinstance(result, dict) or not isinstance(result.get('entries'), list):
         sys_exit_with_timestamp(f'Error: Could not list ODP tasks: {error or "unexpected response"}')
 
@@ -5428,7 +5478,7 @@ def list_odp_tasks():
 
 def read_odp_task(task_name):
     task_path = quote(task_name, safe='/')
-    result = get(f'/odp/tasks/{task_path}')
+    result = get(f'/odp/tasks/{task_path}', api_version='v4')
     if error or not isinstance(result, dict) or result.get('name') != task_name:
         sys_exit_with_timestamp(f'Error: Could not read ODP task {task_name}: {error or "unexpected response"}')
 
@@ -5447,7 +5497,7 @@ def create_odp_task():
         'name': odp_source,
         'plan': odp_retention,
         'destinations': [{'dataset': odp_destination, 'plan': odp_retention_dst}],
-    })
+    }, api_version='v4')
     if error:
         sys_exit_with_timestamp(f'Error: Could not create ODP task for {odp_source}: {error}')
 
@@ -5475,7 +5525,7 @@ def modify_odp_task():
             for item in destinations
         ]
 
-    put(f'/odp/tasks/{quote(task_name, safe="/")}', data)
+    put(f'/odp/tasks/{quote(task_name, safe="/")}', data, api_version='v4')
     if error:
         sys_exit_with_timestamp(f'Error: Could not modify ODP task {task_name}: {error}')
 
@@ -5485,10 +5535,10 @@ def modify_odp_task():
 def set_odp_task_state():
     if all_odp_tasks:
         subject = 'all ODP tasks'
-        post(f'/odp/{odp_task_state}-all-tasks')
+        post(f'/odp/{odp_task_state}-all-tasks', api_version='v4')
     else:
         subject = f'ODP task {task_name}'
-        post(f'/odp/{odp_task_state}-task', {'name': task_name})
+        post(f'/odp/{odp_task_state}-task', {'name': task_name}, api_version='v4')
     if error:
         sys_exit_with_timestamp(f'Error: Could not {odp_task_state} {subject}: {error}')
 
@@ -5506,7 +5556,7 @@ def set_odp_task_state():
 
 
 def restart_odp_tasks():
-    post('/odp/restart-tasks')
+    post('/odp/restart-tasks', api_version='v4')
     if error:
         sys_exit_with_timestamp(f'Error: Could not restart ODP tasks: {error}')
     print('ODP restart request accepted.')
@@ -5544,13 +5594,13 @@ def list_disks():
 def disk_health():
     endpoint = '/disks/smart'
     if disk_id is not None:
-        result = get(f'{endpoint}/{quote(disk_id, safe="")}')
+        result = get(f'{endpoint}/{quote(disk_id, safe="")}', api_version='v4')
         if error or not isinstance(result, dict) or not isinstance(result.get('device_name'), str):
             sys_exit_with_timestamp(f'Error: Could not read SMART data for {disk_id}: {error or "unexpected response"}')
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return
 
-    disks = get(endpoint)
+    disks = get(endpoint, api_version='v4')
     if error or not isinstance(disks, list):
         sys_exit_with_timestamp(f'Error: Could not list disk SMART results: {error or "unexpected response"}')
     if not disks:
@@ -5571,7 +5621,7 @@ def list_iscsi_sessions():
         endpoint += f'/{quote(target_name, safe="")}'
         scope += f' / {target_name}'
 
-    sessions = get(f'{endpoint}/sessions')
+    sessions = get(f'{endpoint}/sessions', api_version='v4')
     if error or not isinstance(sessions, list) or any(not isinstance(session, dict) for session in sessions):
         sys_exit_with_timestamp(f'Error: Could not list iSCSI sessions for {scope}: {error or "unexpected response"}')
     if not sessions:
