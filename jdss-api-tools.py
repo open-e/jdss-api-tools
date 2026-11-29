@@ -120,6 +120,7 @@ download and install "Microsoft Visual C++ 2010 Redistributable Package (x86)": 
 
 import os, sys, re, time, string, datetime, argparse, json, ssl, tempfile, ping3, requests, urllib3
 from colorama import init, Fore, Style
+from contextlib import redirect_stdout
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -134,6 +135,11 @@ __version__ = 1.2
 api_timeout             = 300
 action                  = ''
 action_message          = ''
+json_output             = False
+JSON_READ_COMMANDS = (
+    'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks',
+    'disk_health', 'list_iscsi_sessions', 'rollback_snapshot',
+)
 delay                   = 0
 nodes                   = []
 auto_target_name        = "iqn.auto.api.backup.target"        
@@ -306,6 +312,14 @@ explicitly. Operations that require v4 never fall back.
 To verify the node's TLS certificate with your own CA bundle, pass --ca_cert FILE.pem.
 The certificate must match the node IP address. Example:
     jdss-api-tools list_disks --node 192.168.0.220 --ca_cert C:/certs/jovian-ca.pem
+
+
+Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, disk_health,
+list_iscsi_sessions and rollback_snapshot --preview. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state and rollback previews
+return objects. Diagnostics go to stderr, and errors leave stdout empty.
+
+    jdss-api-tools list_disks --node 192.168.0.220 --json
 
 
 {BOLD}Commands:{END}
@@ -1582,6 +1596,11 @@ The certificate must match the node IP address. Example:
         help='Administrator password. Default=admin'
     )
     parser.add_argument(
+        '--json',
+        action='store_true',
+        help='Print one JSON document to stdout for supported read commands, with diagnostics on stderr.'
+    )
+    parser.add_argument(
         '--ca_cert',
         metavar='FILE.pem',
         help='Verify REST API TLS using this PEM CA bundle. If omitted, certificate verification is disabled.'
@@ -1868,7 +1887,7 @@ The certificate must match the node IP address. Example:
                 args[key] = ""
 
     global api_port, api_user, api_password, action, pool_name, pools_names, volume_name
-    global preferred_api_version, ca_cert
+    global preferred_api_version, ca_cert, json_output
     global storage_type, storage_volume_type, size, new_size, blocksize, recordsize, quota
     global reservation, sync, logbias, sparse, primarycache, secondarycache, compression, dedup
     global snapshot_name, properties, nodes, ping_nodes, node, delay, menu, older_than
@@ -1888,6 +1907,10 @@ The certificate must match the node IP address. Example:
     global force, recovery_import, ignore_missing_write_log, ignore_unfinished_resilver
     global to_print_timestamp_msg, keep_settings, directory, enabled
     global settings_file, settings_scope
+
+    json_output = args['json']
+    if json_output and (args['cmd'] not in JSON_READ_COMMANDS or batch_args_line):
+        parser.error('--json is available for standalone read commands: ' + ', '.join(JSON_READ_COMMANDS))
 
     if args['cmd'] == 'generate_readme':
         action = args['cmd']
@@ -2594,13 +2617,16 @@ def print_with_timestamp(msg):
 
 
 def sys_exit_with_timestamp(msg):
-    print_with_timestamp(msg)
-    print()
+    if json_output:
+        print(f'{time_stamp()}  {msg}', file=sys.stderr)
+    else:
+        print_with_timestamp(msg)
+        print()
     sys.exit(1)
 
 
 def sys_exit(msg):
-    print('\n\t',msg)
+    print('\n\t', msg, file=sys.stderr if json_output else sys.stdout)
     sys.exit(1)
 
 
@@ -5453,6 +5479,8 @@ def destination_flag_command():
             state = 'enabled' if enabled else 'disabled'
             sys_exit_with_timestamp(f'Error: ODP destination flag remains {state} for {resource_name}')
 
+    if json_output:
+        return {'resource': resource_name, 'enabled': enabled}
     print('enabled' if enabled else 'disabled')
 
 
@@ -5469,6 +5497,8 @@ def read_odp_tasks():
 
 def list_odp_tasks():
     tasks = read_odp_tasks()
+    if json_output:
+        return tasks
     if not tasks:
         print('No ODP tasks configured.')
         return
@@ -5490,7 +5520,10 @@ def read_odp_task(task_name):
 
 
 def get_odp_task():
-    print(json.dumps(read_odp_task(task_name), indent=2, ensure_ascii=False))
+    task = read_odp_task(task_name)
+    if json_output:
+        return task
+    print(json.dumps(task, indent=2, ensure_ascii=False))
 
 
 def create_odp_task():
@@ -5576,6 +5609,8 @@ def list_disks():
     disks = get('/disks')
     if error or not isinstance(disks, list):
         sys_exit_with_timestamp(f'Error: Could not list disks: {error or "unexpected response"}')
+    if json_output:
+        return disks
     if not disks:
         print('No disks reported.')
         return
@@ -5601,12 +5636,16 @@ def disk_health():
         result = get(f'{endpoint}/{quote(disk_id, safe="")}', api_version='v4')
         if error or not isinstance(result, dict) or not isinstance(result.get('device_name'), str):
             sys_exit_with_timestamp(f'Error: Could not read SMART data for {disk_id}: {error or "unexpected response"}')
+        if json_output:
+            return result
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return
 
     disks = get(endpoint, api_version='v4')
     if error or not isinstance(disks, list):
         sys_exit_with_timestamp(f'Error: Could not list disk SMART results: {error or "unexpected response"}')
+    if json_output:
+        return disks
     if not disks:
         print('No disks reported.')
         return
@@ -5628,6 +5667,8 @@ def list_iscsi_sessions():
     sessions = get(f'{endpoint}/sessions', api_version='v4')
     if error or not isinstance(sessions, list) or any(not isinstance(session, dict) for session in sessions):
         sys_exit_with_timestamp(f'Error: Could not list iSCSI sessions for {scope}: {error or "unexpected response"}')
+    if json_output:
+        return sessions
     if not sessions:
         print(f'No active iSCSI sessions for {scope}.')
         return
@@ -5653,22 +5694,34 @@ def rollback_snapshot():
     ):
         sys_exit_with_timestamp(f'Error: Could not preview rollback of {resource}@{snapshot_name}: {error or "unexpected response"}')
 
-    print(f'Rollback preview for {resource}@{snapshot_name}')
-    print(f'API counts: {impact["snapshots"]} snapshot(s), {impact["clones"]} clone(s)')
+    result = {
+        'resource': resource,
+        'snapshot': snapshot_name,
+        'snapshots': impact['snapshots'],
+        'clones': impact['clones'],
+        'snapshot_names': None if impact['snapshots'] else [],
+        'clone_names': None if impact['clones'] else [],
+    }
     if type(impact.get('shares')) is int:
-        print(f'API share count: {impact["shares"]}')
+        result['shares'] = impact['shares']
+    if not json_output:
+        print(f'Rollback preview for {resource}@{snapshot_name}')
+        print(f'API counts: {impact["snapshots"]} snapshot(s), {impact["clones"]} clone(s)')
+        if 'shares' in result:
+            print(f'API share count: {result["shares"]}')
     if not (impact['snapshots'] or impact['clones']):
-        return
+        return result
 
     newer = newer_snapshot_names(endpoint, snapshot_name)
     if newer is None or len(newer) != impact['snapshots']:
         print('Snapshot and clone names could not be matched to the API counts.')
-        return
+        return result
 
-    if newer:
+    result['snapshot_names'] = [f'{resource}@{name}' for name in newer]
+    if newer and not json_output:
         print('Newer snapshots:')
-        for name in newer:
-            print(f'  {resource}@{name}')
+        for name in result['snapshot_names']:
+            print(f'  {name}')
 
     if impact['clones']:
         clones = set()
@@ -5681,11 +5734,14 @@ def rollback_snapshot():
             clones.update(item.get('full_name') or item['name'] for item in entries)
         else:
             if len(clones) == impact['clones']:
-                print('Clones of newer snapshots:')
-                for name in sorted(clones):
-                    print(f'  {name}')
-                return
+                result['clone_names'] = sorted(clones)
+                if not json_output:
+                    print('Clones of newer snapshots:')
+                    for name in result['clone_names']:
+                        print(f'  {name}')
+                return result
         print('Clone names could not be matched to the API count.')
+    return result
 
 
 def newer_snapshot_names(endpoint, target):
@@ -5727,9 +5783,18 @@ def delete_volume():
     print_with_timestamp(f'Deleted {resource}')
 
 
-def command_processor() :
+def command_processor():
+    if json_output:
+        with redirect_stdout(sys.stderr):
+            result = dispatch_command()
+        print(json.dumps(result, allow_nan=False))
+    else:
+        dispatch_command()
 
-    print()
+
+def dispatch_command():
+    if not json_output:
+        print()
 
     if action == 'generate_readme':
         generate_readme()
@@ -5799,13 +5864,13 @@ def command_processor() :
         initialize()
 
     elif action in ('get_destination_flag', 'set_destination_flag'):
-        destination_flag_command()
+        return destination_flag_command()
 
     elif action == 'list_odp_tasks':
-        list_odp_tasks()
+        return list_odp_tasks()
 
     elif action == 'get_odp_task':
-        get_odp_task()
+        return get_odp_task()
 
     elif action == 'create_odp_task':
         create_odp_task()
@@ -5820,13 +5885,13 @@ def command_processor() :
         restart_odp_tasks()
 
     elif action == 'disk_health':
-        disk_health()
+        return disk_health()
 
     elif action == 'list_disks':
-        list_disks()
+        return list_disks()
 
     elif action == 'list_iscsi_sessions':
-        list_iscsi_sessions()
+        return list_iscsi_sessions()
 
     elif action == 'set_scrub_scheduler':
         set_scrub_scheduler()
@@ -5835,7 +5900,7 @@ def command_processor() :
         create_snapshot(check_given_volume_name(), name=snapshot_name)
 
     elif action == 'rollback_snapshot':
-        rollback_snapshot()
+        return rollback_snapshot()
 
     elif action == 'delete_volume':
         delete_volume()
@@ -6233,4 +6298,5 @@ if __name__ == '__main__':
         main()
     except KeyboardInterrupt:
         sys_exit('Interrupted             ')
-    print()
+    if not json_output:
+        print()

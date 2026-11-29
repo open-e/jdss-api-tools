@@ -16,6 +16,14 @@ The certificate must match the node IP address. Example:
     jdss-api-tools list_disks --node 192.168.0.220 --ca_cert C:/certs/jovian-ca.pem
 
 
+Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, disk_health,
+list_iscsi_sessions and rollback_snapshot --preview. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state and rollback previews
+return objects. Diagnostics go to stderr, and errors leave stdout empty.
+
+    jdss-api-tools list_disks --node 192.168.0.220 --json
+
+
 <b>Commands:</b>
 
  <pre>clone                         	clone_existing_snapshot       	create_pool
