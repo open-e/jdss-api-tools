@@ -38,6 +38,7 @@ restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
 rollback_snapshot             	delete_volume                 	restore_settings
+generate_readme
 </pre>
 
 <b>Commands description:</b>
@@ -836,6 +837,14 @@ rollback_snapshot             	delete_volume                 	restore_settings
         jdss-api-tools.exe restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope storage --confirm
         jdss-api-tools.exe restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope both --confirm
 
+
+59. <b>Generate README</b>.
+
+    Generate README.md from the CLI help in the specified directory.
+    This command overwrites README.md in that directory.
+
+        jdss-api-tools.exe generate_readme --directory .
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -906,4 +915,5 @@ restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
 rollback_snapshot             	delete_volume                 	restore_settings
+generate_readme
 </pre>

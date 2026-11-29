@@ -1109,6 +1109,14 @@ The certificate must match the node IP address. Example:
     {LG}%(prog)s restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope storage --confirm{ENDF}
     {LG}%(prog)s restore_settings --node 192.168.0.220 --settings_file backup.cnf --scope both --confirm{ENDF}
 
+
+{} {BOLD}Generate README{END}.
+
+    Generate README.md from the CLI help in the specified directory.
+    This command overwrites README.md in that directory.
+
+    {LG}%(prog)s generate_readme --directory .{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1179,7 +1187,7 @@ The certificate must match the node IP address. Example:
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1736,7 +1744,7 @@ The certificate must match the node IP address. Example:
         '--directory',
         metavar='directory',
         default='',
-        help='Directory for downloaded settings or logs. Defaults to the current directory.'
+        help='Directory for downloaded settings, logs, or generated README. Required for generate_readme.'
     )
     parser.add_argument(
         '--settings_file',
@@ -1880,6 +1888,13 @@ The certificate must match the node IP address. Example:
     global force, recovery_import, ignore_missing_write_log, ignore_unfinished_resilver
     global to_print_timestamp_msg, keep_settings, directory, enabled
     global settings_file, settings_scope
+
+    if args['cmd'] == 'generate_readme':
+        action = args['cmd']
+        directory = args['directory']
+        if not directory:
+            parser.error('generate_readme requires --directory')
+        return
 
     ca_cert = args['ca_cert']
     if ca_cert is not None:
@@ -5716,7 +5731,10 @@ def command_processor() :
 
     print()
 
-    if action == 'clone':
+    if action == 'generate_readme':
+        generate_readme()
+
+    elif action == 'clone':
         args_count = count_provided_args( pool_name, volume_name )   ## if both provided (not None), args_count must be equal 2
         if args_count < 2:
             sys_exit_with_timestamp(f"Error: clone command expects 2 arguments (pool, volume), {args_count} provided")
@@ -6187,17 +6205,22 @@ def nice_print(a_list,html=None):
     return f"<pre>{nice_txt}</pre>" if html else nice_txt
 
 
-def print_readme_md_for_github():
-    with open('README.md','w',encoding='utf-8') as file:
-        file.write(' ![Project Icon](JovianDSS-Logo.png)')
-        file.write(parser.epilog.replace(
-            LG+'jdss-api-tools','# jdss-api-tools').replace(   ## start first line with '#'
-            BOLD,'<b>').replace(
-            END,'</b>').replace(
-            LG+'%(prog)s','    jdss-api-tools.exe').replace(
-            LG,' ').replace(
-            ENDF,'').replace(
-            nice_print(commands.choices),nice_print(commands.choices,'html')))
+def generate_readme():
+    path = os.path.abspath(os.path.join(directory, 'README.md'))
+    content = ' ![Project Icon](JovianDSS-Logo.png)' + parser.epilog.replace(
+        LG+'jdss-api-tools', '# jdss-api-tools').replace(
+        BOLD, '<b>').replace(
+        END, '</b>').replace(
+        LG+'%(prog)s', '    jdss-api-tools.exe').replace(
+        LG, ' ').replace(
+        ENDF, '').replace(
+        nice_print(commands.choices), nice_print(commands.choices, 'html'))
+    try:
+        with open(path, 'w', encoding='utf-8') as file:
+            file.write(content)
+    except OSError as exc:
+        sys_exit_with_timestamp(f'Error: Could not write {path}: {exc}')
+    print_with_timestamp(f'Generated {path}')
 
 
 if __name__ == '__main__':
@@ -6211,4 +6234,3 @@ if __name__ == '__main__':
     except KeyboardInterrupt:
         sys_exit('Interrupted             ')
     print()
-    print_readme_md_for_github()
