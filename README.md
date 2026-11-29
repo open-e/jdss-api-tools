@@ -5,6 +5,9 @@
 <b>Execute single or batch commands for automated setup or to control JovianDSS remotely.</b>
 
 
+REST API readiness is checked directly over HTTPS. An ICMP echo reply is not required.
+
+
 <b>Commands:</b>
 
  <pre>clone                         	clone_existing_snapshot       	create_pool

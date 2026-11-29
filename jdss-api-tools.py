@@ -166,22 +166,26 @@ def post(endpoint, data={}, *, stream=False, files=None):
     return call_requests('POST', endpoint, data, stream=stream, files=files)
 def delete(endpoint,data={}):
     return call_requests('DELETE',endpoint,data)
-def api_connection_test_passed():
-    return call_requests('GET','/conn_test') # 'OK': if passed, '': if not passed
+def api_connection_test_passed(target_node=None):
+    return call_requests('GET', '/conn_test', target_node=target_node) == 'OK'
     
-def call_requests(method, endpoint, data=None, *, stream=False, files=None):
+def call_requests(method, endpoint, data=None, *, stream=False, files=None, target_node=None):
     global error, timeouted
     api_version = '/api/v4' if endpoint.startswith(('/odp/', '/disks/smart', '/system/logs/download-logs')) or action in ('initialize', 'list_iscsi_sessions') else '/api/v3'
     response = error = err = error_message = None
     http_code = 0; timeouted = False
-    if endpoint not in '/conn_test': wait_for_node()
+    is_probe = endpoint == '/conn_test'
+    if not is_probe:
+        wait_for_node()
+    request_node = target_node or node
+    timeout = (3, 5) if is_probe else api_timeout
     try:
         r = dict(GET    = requests.get,
                  PUT    = requests.put,
                  POST   = requests.post,
-                 DELETE = requests.delete)[method](url=f"https://{node}:{api_port}/{api_version.lstrip('/')}/{endpoint.lstrip('/')}",
+                 DELETE = requests.delete)[method](url=f"https://{request_node}:{api_port}/{api_version.lstrip('/')}/{endpoint.lstrip('/')}",
                                                    json=data if files is None else None, files=files,
-                                                   auth=(api_user, api_password), timeout=api_timeout, verify=False,
+                                                   auth=(api_user, api_password), timeout=timeout, verify=False,
                                                    stream=stream)
 
         http_code = r.status_code
@@ -209,27 +213,12 @@ def call_requests(method, endpoint, data=None, *, stream=False, files=None):
 
 def wait_for_node():
     waiting_dots_printed = False
-    ## PING
-    counter = 0; repeat = 1000
-    while type(ping3.ping(node)) is not float:
-        if counter < 2:
-            print_with_timestamp(f"Node {node} does not respond to ping command")
-        elif counter > 1:
-            print('.',end='')
-            waiting_dots_printed = True
-        counter += 1
-        if counter == repeat:   ## Connection timed out
-            sys_exit_with_timestamp(f"Connection timed out: {node}")
 
-    if waiting_dots_printed: print()
-    waiting_dots_printed = False
-
-    ## REST API
     counter = 0; repeat = 1000
     while True:
         if not api_connection_test_passed():
             if counter in (2,3):
-                print_with_timestamp(f"Node {node} does not respond to REST API commands")
+                print_with_timestamp(f"The REST API on {node}:{api_port} is not ready over HTTPS")
             elif counter == 4:
                 print_with_timestamp(f"Please enable REST API on {node} in GUI: System Settings \
                                      -> Administration -> REST access, or check access credentials")
@@ -257,6 +246,9 @@ def get_args(batch_args_line=None):
 
 
 {BOLD}Execute single or batch commands for automated setup or to control JovianDSS remotely.{END}
+
+
+REST API readiness is checked directly over HTTPS. An ICMP echo reply is not required.
 
 
 {BOLD}Commands:{END}
@@ -2155,17 +2147,11 @@ def get_args(batch_args_line=None):
 #_____________________END_OF_ARGS_____________________#
 
 
-def is_node_alive(test_node):
-    ## this function do can not use global node variable, this is why cannot use get function.
-    result = get('/conn_test')
-    return True if result in 'OK' else False
-
-
 def wait_for_move_destination_node(test_node):
     repeat = 100
     counter = 0
     time.sleep(5)
-    while not is_node_alive(test_node):
+    while not api_connection_test_passed(test_node):
         counter += 1
         time.sleep(10)
         print_with_timestamp(f"Waiting for : {test_node}")
