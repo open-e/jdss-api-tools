@@ -213,6 +213,13 @@ def request_api(method, endpoint, version, request_node, data=None, *, stream=Fa
     api_http_status = 0
     timeouted = False
     timeout = api_timeout if timeout is None else timeout
+    volume_inventory = (
+        method == 'GET' and version == 'v4'
+        and re.fullmatch(r'/pools/[^/]+/(?:nas-volumes|volumes)', endpoint)
+    )
+    if volume_inventory:
+        # v4 wraps the volume inventory in a paginated response, unlike v3.
+        endpoint += '?page=0&per_page=0'
     try:
         r = dict(GET    = requests.get,
                  PUT    = requests.put,
@@ -234,6 +241,8 @@ def request_api(method, endpoint, version, request_node, data=None, *, stream=Fa
             response = r.content
         else:
             response = r.json()['data']        # json output
+            if volume_inventory and isinstance(response, dict) and isinstance(response.get('entries'), list):
+                response = response['entries']
         if http_code not in (200, 201, 204):
             error_message = str(r.json()['error']['message'])
     except Exception as err: #Exception example :"HTTPSConnectionPool(host='192.168.0.82', port=82): Max retries exceeded with url: /api/v3/conn_test (Caused by ConnectTimeoutError(<urllib3.connection.HTTPSConnection object at 0x000002D67E009280>, 'Connection to 192.168.0.82 timed out. (connect timeout=15)'))"
@@ -2985,6 +2994,28 @@ def get_all_volume_snapshots_older_than_given_age(vol_type):
     return snapshots_names or []
 
 
+def snapshot_display_value(snapshot, field):
+    properties = snapshot.get('properties')
+    if isinstance(properties, list):
+        properties = {item['name']: item.get('value') for item in properties if isinstance(item, dict) and 'name' in item}
+    if not isinstance(properties, dict):
+        properties = {}
+
+    value = properties.get('creation' if field == 'age' else field)
+    if value is None:
+        value = snapshot.get('creation' if field == 'age' else field)
+    if value in (None, '', 'None', '-'):
+        return '-'
+    if field == 'age':
+        try:
+            return seconds2human(snapshot_creation_to_seconds(str(value))) or '-'
+        except (ValueError, OverflowError):
+            return '-'
+    if field in ('referenced', 'written') and str(value).isdigit():
+        return bytes2human(value, format='%(value).0f%(symbol)s', symbols='customary')
+    return str(value)
+
+
 def print_nas_snapshots_details(header,fields):
     global pool_name
     pools = get('/pools')
@@ -3002,24 +3033,8 @@ def print_nas_snapshots_details(header,fields):
             snapshot_exist = True
             for snapshot in snapshots['entries']:
                 snapshot_name = pool_name + '/' + nas_volume + '@' + snapshot['name']  ## pool/vol@snap
-                ## convert list of properties into dict of name:values
-                try:
-                    property_dict = {item['name']:item['value'] for item in snapshot['properties']} ## properties list is optional
-                except:
-                    property_dict = False
-
                 for i,field in enumerate(fields):
-                    value = '-'
-                    if field in ('name',):
-                        value = snapshot_name
-                    elif field in ('referenced',):
-                        value = property_dict['referenced'] if property_dict else snapshot['referenced']
-                        value = bytes2human(value, format='%(value).0f%(symbol)s', symbols='customary')
-                    elif field in ('written',):
-                        value = property_dict['written'] if property_dict else snapshot['written']
-                        value = bytes2human(value, format='%(value).0f%(symbol)s', symbols='customary')
-                    elif field in ('age',):
-                        value = 'xx minutes' ## fake value as only few snaps are checked in the loop
+                    value = snapshot_name if field == 'name' else snapshot_display_value(snapshot, field)
                     current_max_field_length = max(len(header[i]), len(value))
                     if current_max_field_length > fields_length[field]:
                         fields_length[field] = current_max_field_length
@@ -3042,35 +3057,8 @@ def print_nas_snapshots_details(header,fields):
             for snapshot in snapshots['entries']:
                 snapshot_details = []
                 snapshot_name = pool_name + '/' + nas_volume + '@' + snapshot['name']  ## pool/vol@snap
-                ## convert list of properties into dict of name:values
-                #property_dict = {item['name']:item['value'] for item in snapshot['properties']}
-                try:
-                    property_dict = {item['name']:item['value'] for item in snapshot['properties']} ## properties list is optional
-                except:
-                    property_dict = False
-
                 for field in fields:
-                    value = '-'
-                    if field in ('name',):
-                        value = snapshot_name
-                    elif field in ('referenced',):
-                        value = property_dict['referenced'] if property_dict else snapshot['referenced']
-                        value = bytes2human(value, format='%(value).0f%(symbol)s', symbols='customary')
-                    elif field in ('written',):
-                        value = property_dict['written'] if property_dict else snapshot['written']
-                        value = bytes2human(value, format='%(value).0f%(symbol)s', symbols='customary')
-                    elif field in ('age',):
-                        time_stamp_string = snapshot_name.split('_')[-1]
-                        #value = seconds2human(snapshot_creation_to_seconds(time_stamp_string))
-                        value = seconds2human(snapshot_creation_to_seconds(property_dict['creation'] if property_dict else snapshot['creation']))
-                        try:
-                            source_plan = property_dict['org.znapzend:src_plan'] if property_dict else snapshot['org.znapzend:src_plan']
-                        except:
-                            source_plan = False
-                        if source_plan:
-                            plan = source_plan
-                        else:
-                            plan = ""
+                    value = snapshot_name if field == 'name' else snapshot_display_value(snapshot, field)
                     snapshot_details.append(value)
                 if snapshot_details:
                     print_out = field_format_template.format(*snapshot_details)
@@ -3102,17 +3090,7 @@ def print_san_snapshots_details(header,fields):
             for snapshot in snapshots['entries']:
                 snapshot_name = pool_name + '/' + san_volume + '@' + snapshot['name']  ## pool/vol@snap
                 for i,field in enumerate(fields):
-                    value = '-'
-                    if field in ('name',):
-                        value = snapshot_name
-                    elif field in ('age',):
-                        value = 'xx minutes' ## fake value as only few snaps are checked in the loop
-                    else:
-                        value = snapshot[field]
-                        if value in ('None',):
-                            value = '-'
-                        elif str.isdigit(str(value)):
-                            value = bytes2human(value, format='%(value).0f%(symbol)s', symbols='customary')
+                    value = snapshot_name if field == 'name' else snapshot_display_value(snapshot, field)
                     current_max_field_length = max(len(header[i]), len(value))
                     if current_max_field_length > fields_length[field]:
                         fields_length[field] = current_max_field_length
@@ -3136,17 +3114,7 @@ def print_san_snapshots_details(header,fields):
                 snapshot_details = []
                 snapshot_name = pool_name + '/' + san_volume + '@' + snapshot['name']  ## pool/vol@snap
                 for field in fields:
-                    value = '-'
-                    if field in ('name',):
-                        value = snapshot_name
-                    elif field in ('age',):
-                        value = seconds2human(snapshot_creation_to_seconds(snapshot['creation']))
-                    else:
-                        value = snapshot[field]
-                        if value in ('None',):
-                            value = '-'
-                        elif str.isdigit(str(value)):
-                            value = bytes2human(value, format='%(value).0f%(symbol)s', symbols='customary')
+                    value = snapshot_name if field == 'name' else snapshot_display_value(snapshot, field)
                     snapshot_details.append(value)
                 if snapshot_details:
                     print_out = field_format_template.format(*snapshot_details)
