@@ -47,7 +47,7 @@ restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
 rollback_snapshot             	delete_volume                 	restore_settings
-generate_readme               	delete_snapshot
+generate_readme               	delete_snapshot               	delete_odp_task
 </pre>
 
 <b>Commands description:</b>
@@ -868,6 +868,14 @@ generate_readme               	delete_snapshot
         jdss-api-tools.exe delete_snapshot --node 192.168.0.220 --pool Pool-0 --volume zvol01 --snapshot before-upgrade --confirm
         jdss-api-tools.exe delete_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade --confirm
 
+
+61. <b>Delete an ODP task</b>.
+
+    Delete one ODP replication task by its full name. This operation requires --confirm.
+    Use list_odp_tasks to find the task name. The command checks the list after deletion.
+
+        jdss-api-tools.exe delete_odp_task --node 192.168.0.220 --task_name Pool-0/vol01 --confirm
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -938,5 +946,5 @@ restart_odp_tasks             	create_volume                 	disk_health
 list_disks                    	download_logs                 	list_iscsi_sessions
 create_odp_task               	modify_odp_task               	create_snapshot
 rollback_snapshot             	delete_volume                 	restore_settings
-generate_readme               	delete_snapshot
+generate_readme               	delete_snapshot               	delete_odp_task
 </pre>

@@ -1146,6 +1146,14 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s delete_snapshot --node 192.168.0.220 --pool Pool-0 --volume zvol01 --snapshot before-upgrade --confirm{ENDF}
     {LG}%(prog)s delete_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade --confirm{ENDF}
 
+
+{} {BOLD}Delete an ODP task{END}.
+
+    Delete one ODP replication task by its full name. This operation requires --confirm.
+    Use list_odp_tasks to find the task name. The command checks the list after deletion.
+
+    {LG}%(prog)s delete_odp_task --node 192.168.0.220 --task_name Pool-0/vol01 --confirm{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1216,7 +1224,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1420,7 +1428,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     parser.add_argument(
         '--confirm',
         action='store_true',
-        help='Confirm delete_volume, delete_snapshot, restore_settings, or rollback_snapshot.'
+        help='Confirm a delete, restore, or rollback command that requires explicit confirmation.'
     )
     parser.add_argument(
         '--preview',
@@ -1971,11 +1979,11 @@ info and list_snapshots return an array with one report per node. The info JSON 
     elif odp_task_state is not None or all_odp_tasks:
         parser.error('--state is for set_odp_task_state; --all is for set_odp_task_state and restart_odp_tasks')
 
-    if action in ('get_odp_task', 'modify_odp_task') and not (task_name and task_name.strip()):
+    if action in ('get_odp_task', 'modify_odp_task', 'delete_odp_task') and not (task_name and task_name.strip()):
         parser.error(f'{action} requires --task_name')
-    if action not in ('get_odp_task', 'modify_odp_task', 'set_odp_task_state') and task_name is not None:
-        parser.error('--task_name is only supported by get_odp_task, modify_odp_task and set_odp_task_state')
-    if action in ('list_odp_tasks', 'get_odp_task', 'modify_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and not args['nodes']:
+    if action not in ('get_odp_task', 'modify_odp_task', 'delete_odp_task', 'set_odp_task_state') and task_name is not None:
+        parser.error('--task_name is only supported by get_odp_task, modify_odp_task, delete_odp_task and set_odp_task_state')
+    if action in ('list_odp_tasks', 'get_odp_task', 'modify_odp_task', 'delete_odp_task', 'set_odp_task_state', 'restart_odp_tasks') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     odp_source = args['source']
@@ -2022,8 +2030,11 @@ info and list_snapshots return an array with one report per node. The info JSON 
             parser.error('restore_settings requires one --node, --settings_file and --scope')
         if not args['confirm']:
             parser.error('restore_settings requires --confirm')
+    elif action == 'delete_odp_task':
+        if not args['confirm']:
+            parser.error('delete_odp_task requires --confirm')
     elif args['confirm'] and action not in ('rollback_snapshot', 'delete_snapshot'):
-        parser.error('--confirm is only supported by delete_volume, delete_snapshot, restore_settings and rollback_snapshot')
+        parser.error('--confirm is only supported by delete_volume, delete_snapshot, delete_odp_task, restore_settings and rollback_snapshot')
     settings_file = args['settings_file']
     settings_scope = args['scope']
     if action != 'restore_settings' and (settings_file is not None or settings_scope is not None):
@@ -2258,7 +2269,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5672,6 +5683,15 @@ def modify_odp_task():
     print(json.dumps(read_odp_task(task_name), indent=2, ensure_ascii=False))
 
 
+def delete_odp_task():
+    delete('/odp/tasks', {'name': task_name}, api_version='v4')
+    if error != '':
+        sys_exit_with_timestamp(f'Error: Could not delete ODP task {task_name}: {error or "no response"}')
+    if any(task['name'] == task_name for task in read_odp_tasks()):
+        sys_exit_with_timestamp(f'Error: ODP task {task_name} is still listed after deletion')
+    print_with_timestamp(f'Deleted ODP task {task_name}')
+
+
 def set_odp_task_state():
     if all_odp_tasks:
         subject = 'all ODP tasks'
@@ -5988,6 +6008,9 @@ def dispatch_command():
 
     elif action == 'modify_odp_task':
         modify_odp_task()
+
+    elif action == 'delete_odp_task':
+        delete_odp_task()
 
     elif action == 'set_odp_task_state':
         set_odp_task_state()
