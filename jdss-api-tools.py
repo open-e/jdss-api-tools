@@ -118,7 +118,7 @@ download and install "Microsoft Visual C++ 2010 Redistributable Package (x86)": 
 2025-05-29  add visible=True for SMB in create_share func
 """
 
-import os, sys, re, time, string, datetime, argparse, json, tempfile, ping3, requests, urllib3
+import os, sys, re, time, string, datetime, argparse, json, ssl, tempfile, ping3, requests, urllib3
 from colorama import init, Fore, Style
 from urllib.parse import quote
 from uuid import uuid4
@@ -219,7 +219,7 @@ def request_api(method, endpoint, version, request_node, data=None, *, stream=Fa
                  POST   = requests.post,
                  DELETE = requests.delete)[method](url=f"https://{request_node}:{api_port}/api/{version}/{endpoint.lstrip('/')}",
                                                    json=data if files is None else None, files=files,
-                                                   auth=(api_user, api_password), timeout=timeout, verify=False,
+                                                   auth=(api_user, api_password), timeout=timeout, verify=ca_cert or False,
                                                    stream=stream)
 
         http_code = api_http_status = r.status_code
@@ -237,6 +237,8 @@ def request_api(method, endpoint, version, request_node, data=None, *, stream=Fa
         if http_code not in (200, 201, 204):
             error_message = str(r.json()['error']['message'])
     except Exception as err: #Exception example :"HTTPSConnectionPool(host='192.168.0.82', port=82): Max retries exceeded with url: /api/v3/conn_test (Caused by ConnectTimeoutError(<urllib3.connection.HTTPSConnection object at 0x000002D67E009280>, 'Connection to 192.168.0.82 timed out. (connect timeout=15)'))"
+        if ca_cert and isinstance(err, requests.exceptions.SSLError):
+            sys_exit_with_timestamp(f'Error: TLS verification failed for {request_node}:{api_port}: {err}')
         if endpoint in ('/power/reboot','/power/shutdown') and force:
             return '' ## after the force down the node is GONE
         timeouted = 'ConnectTimeoutError' in str(err)
@@ -291,6 +293,10 @@ REST API operations prefer v4. For compatible operations, the tool selects v3 if
 does not support the v4 connection endpoint. Read-only requests may also fall back when
 the v4 endpoint is unavailable. Use --api_version v3 or --api_version v4 to select a version
 explicitly. Operations that require v4 never fall back.
+
+To verify the node's TLS certificate with your own CA bundle, pass --ca_cert FILE.pem.
+The certificate must match the node IP address. Example:
+    jdss-api-tools list_disks --node 192.168.0.220 --ca_cert C:/certs/jovian-ca.pem
 
 
 {BOLD}Commands:{END}
@@ -1559,6 +1565,11 @@ explicitly. Operations that require v4 never fall back.
         help='Administrator password. Default=admin'
     )
     parser.add_argument(
+        '--ca_cert',
+        metavar='FILE.pem',
+        help='Verify REST API TLS using this PEM CA bundle. If omitted, certificate verification is disabled.'
+    )
+    parser.add_argument(
         '--api_version',
         choices=['auto', 'v3', 'v4'],
         default='auto',
@@ -1840,7 +1851,7 @@ explicitly. Operations that require v4 never fall back.
                 args[key] = ""
 
     global api_port, api_user, api_password, action, pool_name, pools_names, volume_name
-    global preferred_api_version
+    global preferred_api_version, ca_cert
     global storage_type, storage_volume_type, size, new_size, blocksize, recordsize, quota
     global reservation, sync, logbias, sparse, primarycache, secondarycache, compression, dedup
     global snapshot_name, properties, nodes, ping_nodes, node, delay, menu, older_than
@@ -1860,6 +1871,16 @@ explicitly. Operations that require v4 never fall back.
     global force, recovery_import, ignore_missing_write_log, ignore_unfinished_resilver
     global to_print_timestamp_msg, keep_settings, directory, enabled
     global settings_file, settings_scope
+
+    ca_cert = args['ca_cert']
+    if ca_cert is not None:
+        if not ca_cert.strip():
+            parser.error('--ca_cert requires a PEM CA bundle path')
+        ca_cert = os.path.abspath(ca_cert)
+        try:
+            ssl.create_default_context(cafile=ca_cert)
+        except (OSError, ValueError) as exc:
+            parser.error(f'cannot load TLS CA bundle {ca_cert}: {exc}')
 
     preferred_api_version       = args['api_version']
     api_port                    = args['port']

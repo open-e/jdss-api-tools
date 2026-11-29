@@ -11,6 +11,10 @@ does not support the v4 connection endpoint. Read-only requests may also fall ba
 the v4 endpoint is unavailable. Use --api_version v3 or --api_version v4 to select a version
 explicitly. Operations that require v4 never fall back.
 
+To verify the node's TLS certificate with your own CA bundle, pass --ca_cert FILE.pem.
+The certificate must match the node IP address. Example:
+    jdss-api-tools list_disks --node 192.168.0.220 --ca_cert C:/certs/jovian-ca.pem
+
 
 <b>Commands:</b>
 
