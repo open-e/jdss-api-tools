@@ -138,7 +138,7 @@ action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
     'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks',
-    'disk_health', 'list_iscsi_sessions', 'rollback_snapshot',
+    'disk_health', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -315,9 +315,10 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, disk_health,
-list_iscsi_sessions and rollback_snapshot --preview. On success, stdout contains one JSON
+list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
+info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
     jdss-api-tools list_disks --node 192.168.0.220 --json
 
@@ -951,6 +952,7 @@ return objects. Diagnostics go to stderr, and errors leave stdout empty.
 {} {BOLD}Print system info{END}.
 
     {LG}%(prog)s info --node 192.168.0.220{ENDF}
+    {LG}%(prog)s info --json --node 192.168.0.220{ENDF}
 
     The info command lists system information together with only the most recent snapshots.
     In order to list all snapshots use --all_snapshots option,
@@ -965,6 +967,7 @@ return objects. Diagnostics go to stderr, and errors leave stdout empty.
 {} {BOLD}Print only snapshot info{END}.
 
     {LG}%(prog)s list_snapshots --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_snapshots --json --node 192.168.0.220{ENDF}
 
     The list_snapshots command lists only the most recent snapshots.
     In order to list all snapshots use --all_snapshots option,
@@ -3035,16 +3038,19 @@ def get_all_volume_snapshots_older_than_given_age(vol_type):
     return snapshots_names or []
 
 
-def snapshot_display_value(snapshot, field):
+def snapshot_property(snapshot, key):
     properties = snapshot.get('properties')
     if isinstance(properties, list):
         properties = {item['name']: item.get('value') for item in properties if isinstance(item, dict) and 'name' in item}
     if not isinstance(properties, dict):
         properties = {}
 
-    value = properties.get('creation' if field == 'age' else field)
-    if value is None:
-        value = snapshot.get('creation' if field == 'age' else field)
+    value = properties.get(key)
+    return snapshot.get(key) if value is None else value
+
+
+def snapshot_display_value(snapshot, field):
+    value = snapshot_property(snapshot, 'creation' if field == 'age' else field)
     if value in (None, '', 'None', '-'):
         return '-'
     if field == 'age':
@@ -4303,6 +4309,77 @@ def activate():
                 print_with_timestamp(f"Product successfully activated. Node: {node}")
         else:
             print_with_timestamp(f"Error: Offline activation not implemented yet. Please use --online option. Node: {node}")
+
+
+def read_report_data(endpoint, expected_type):
+    data = get(endpoint)
+    if error != '' or not isinstance(data, expected_type):
+        sys_exit_with_timestamp(f'Error: Could not read {endpoint} from {node}: {error or "unexpected response"}')
+    return data
+
+
+def read_snapshot_report(endpoint, resource):
+    data = read_report_data(f'{endpoint}/snapshots?page=0&per_page=0&sort_by=name&order=asc', dict)
+    entries = data.get('entries')
+    if not isinstance(entries, list):
+        sys_exit_with_timestamp(f'Error: Unexpected snapshot list for {resource} on {node}')
+    snapshots = []
+    for entry in entries if all_snapshots else entries[-1:]:
+        properties = {}
+        for field in ('referenced', 'written'):
+            value = snapshot_property(entry, field)
+            properties[f'{field}_bytes'] = int(value) if str(value).isdigit() else None
+        snapshots.append({'name': f'{resource}@{entry["name"]}', 'creation': snapshot_property(entry, 'creation'),
+                          **properties})
+    return snapshots
+
+
+def json_node_reports(include_info=False):
+    global node, action_message
+    reports = []
+    for node in nodes:
+        action_message = f'Reading setup details from: {node}' if include_info else f'Listing snapshots from: {node}'
+        product = read_report_data('/product', dict)
+        report = {'node': node, 'host_name': product.get('host_name'), 'snapshots': []}
+        if include_info:
+            report['server_name'] = product.get('server_name')
+            report['software_version'] = product.get('header') or product.get('version_name')
+            report['serial_number'] = product.get('serial_number')
+            capacity = product.get('storage_capacity')
+            report['licensed_storage_bytes'] = None if capacity == -1 else capacity
+            report['time'] = read_report_data('/time', dict)
+            report['dns'] = read_report_data('/network/dns', dict).get('servers', [])
+            report['default_gateway'] = read_report_data('/network/default-gateway', dict)
+            nic_fields = ('name', 'model', 'speed', 'mac_address', 'type', 'address', 'netmask',
+                          'gateway', 'duplex', 'negotiated_speed')
+            report['interfaces'] = [{key: nic.get(key) for key in nic_fields}
+                                    for nic in read_report_data('/network/interfaces', list)]
+            report['pools'] = []
+
+        for pool in read_report_data('/pools', list):
+            pool_name = pool['name']
+            pool_path = f'/pools/{quote(pool_name, safe="")}'
+            pool_report = {key: pool.get(key) for key in ('name', 'size', 'available', 'health', 'iostats')}
+            for collection, label, fields in (
+                ('nas-volumes', 'datasets', ('name', 'full_name', 'recordsize', 'sync', 'compression', 'dedup', 'origin')),
+                ('volumes', 'zvols', ('name', 'full_name', 'volsize', 'used', 'available', 'volblocksize',
+                                     'sync', 'compressratio', 'dedup', 'origin')),
+            ):
+                if not include_info and ((label == 'datasets' and all_zvol_snapshots)
+                                         or (label == 'zvols' and all_dataset_snapshots)):
+                    continue
+                volume_path = f'{pool_path}/{collection}'
+                volumes = read_report_data(volume_path, list)
+                if include_info:
+                    pool_report[label] = [{field: volume.get(field) for field in fields} for volume in volumes]
+                for volume in volumes:
+                    name = volume['name']
+                    endpoint = f'{volume_path}/{quote(name, safe="")}'
+                    report['snapshots'].extend(read_snapshot_report(endpoint, f'{pool_name}/{name}'))
+            if include_info:
+                report['pools'].append(pool_report)
+        reports.append(report)
+    return reports
 
 
 def info():
@@ -6045,6 +6122,8 @@ def dispatch_command():
         move()
 
     elif action == 'info':
+        if json_output:
+            return json_node_reports(include_info=True)
         info()
 
     elif action == 'download_settings':
@@ -6057,6 +6136,8 @@ def dispatch_command():
         download_logs()
 
     elif action == 'list_snapshots':
+        if json_output:
+            return json_node_reports()
         list_snapshots()
 
     elif action == 'activate':
@@ -6237,7 +6318,7 @@ def print_help_item(item):
     found= False
     for line in parser.epilog.splitlines():
         starts_with_number = line.split('.')[0].strip().isdigit()
-        if '--' in line and item in line:
+        if f'%(prog)s {item} ' in line:
             found= True
         if starts_with_number and found:
             next_help_item_line = line

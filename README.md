@@ -17,9 +17,10 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, disk_health,
-list_iscsi_sessions and rollback_snapshot --preview. On success, stdout contains one JSON
+list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
+info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
     jdss-api-tools list_disks --node 192.168.0.220 --json
 
@@ -674,6 +675,7 @@ generate_readme
 41. <b>Print system info</b>.
 
         jdss-api-tools.exe info --node 192.168.0.220
+        jdss-api-tools.exe info --json --node 192.168.0.220
 
     The info command lists system information together with only the most recent snapshots.
     In order to list all snapshots use --all_snapshots option,
@@ -688,6 +690,7 @@ generate_readme
 42. <b>Print only snapshot info</b>.
 
         jdss-api-tools.exe list_snapshots --node 192.168.0.220
+        jdss-api-tools.exe list_snapshots --json --node 192.168.0.220
 
     The list_snapshots command lists only the most recent snapshots.
     In order to list all snapshots use --all_snapshots option,
