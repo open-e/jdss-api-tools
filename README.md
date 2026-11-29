@@ -819,13 +819,16 @@ generate_readme
         jdss-api-tools.exe create_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade
 
 
-56. <b>Preview a snapshot rollback</b>.
+56. <b>Preview or perform a snapshot rollback</b>.
 
     Preview which snapshots and clones would be affected by a rollback.
     Show the counts reported by REST API and names when they can be matched to those counts.
-    This command requires --preview and only reads information from the node.
+    Use --preview for a read-only estimate or --confirm to perform the rollback.
+    A confirmed rollback can discard newer snapshots, clones and changes to the resource.
+    For NAS datasets, the rollback request asks the node to keep existing shares.
 
         jdss-api-tools.exe rollback_snapshot --preview --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade
+        jdss-api-tools.exe rollback_snapshot --confirm --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade
 
 
 57. <b>Delete a volume</b>.

@@ -1097,13 +1097,16 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s create_snapshot --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade{ENDF}
 
 
-{} {BOLD}Preview a snapshot rollback{END}.
+{} {BOLD}Preview or perform a snapshot rollback{END}.
 
     Preview which snapshots and clones would be affected by a rollback.
     Show the counts reported by REST API and names when they can be matched to those counts.
-    This command requires --preview and only reads information from the node.
+    Use --preview for a read-only estimate or --confirm to perform the rollback.
+    A confirmed rollback can discard newer snapshots, clones and changes to the resource.
+    For NAS datasets, the rollback request asks the node to keep existing shares.
 
     {LG}%(prog)s rollback_snapshot --preview --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade{ENDF}
+    {LG}%(prog)s rollback_snapshot --confirm --node 192.168.0.220 --pool Pool-0 --volume vol01 --snapshot before-upgrade{ENDF}
 
 
 {} {BOLD}Delete a volume{END}.
@@ -1408,7 +1411,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     parser.add_argument(
         '--confirm',
         action='store_true',
-        help='Confirm delete_volume or restore_settings on the specified node.'
+        help='Confirm delete_volume, restore_settings, or rollback_snapshot on the specified node.'
     )
     parser.add_argument(
         '--preview',
@@ -1890,7 +1893,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                 args[key] = ""
 
     global api_port, api_user, api_password, action, pool_name, pools_names, volume_name
-    global preferred_api_version, ca_cert, json_output
+    global preferred_api_version, ca_cert, json_output, rollback_confirmed
     global storage_type, storage_volume_type, size, new_size, blocksize, recordsize, quota
     global reservation, sync, logbias, sparse, primarycache, secondarycache, compression, dedup
     global snapshot_name, properties, nodes, ping_nodes, node, delay, menu, older_than
@@ -1912,6 +1915,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     global settings_file, settings_scope
 
     json_output = args['json']
+    rollback_confirmed = args['confirm'] and args['cmd'] == 'rollback_snapshot'
     if json_output and (args['cmd'] not in JSON_READ_COMMANDS or batch_args_line):
         parser.error('--json is available for standalone read commands: ' + ', '.join(JSON_READ_COMMANDS))
 
@@ -2009,8 +2013,8 @@ info and list_snapshots return an array with one report per node. The info JSON 
             parser.error('restore_settings requires one --node, --settings_file and --scope')
         if not args['confirm']:
             parser.error('restore_settings requires --confirm')
-    elif args['confirm']:
-        parser.error('--confirm is only supported by delete_volume and restore_settings')
+    elif args['confirm'] and action != 'rollback_snapshot':
+        parser.error('--confirm is only supported by delete_volume, restore_settings and rollback_snapshot')
     settings_file = args['settings_file']
     settings_scope = args['scope']
     if action != 'restore_settings' and (settings_file is not None or settings_scope is not None):
@@ -2021,8 +2025,11 @@ info and list_snapshots return an array with one report per node. The info JSON 
         if not (pool_name and len(pool_name) == 1 and volume_name and volume_name.strip()
                 and snapshot and snapshot.strip() and args['nodes']):
             parser.error(f'{action} requires one --node, one --pool, --volume and --snapshot')
-    if action == 'rollback_snapshot' and not args['preview']:
-        parser.error('rollback_snapshot requires --preview')
+    if action == 'rollback_snapshot':
+        if args['preview'] == args['confirm']:
+            parser.error('rollback_snapshot requires exactly one of --preview or --confirm')
+        if json_output and args['confirm']:
+            parser.error('--json is only supported with --preview for rollback_snapshot')
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
@@ -5765,11 +5772,19 @@ def rollback_snapshot():
     snapshot = quote(snapshot_name, safe='')
     endpoint = f'/pools/{pool}/{collection}/{volume}/snapshots'
 
-    impact = get(f'{endpoint}/{snapshot}/rollback')
+    rollback_path = f'{endpoint}/{snapshot}/rollback'
+    impact = get(rollback_path)
     if error or not isinstance(impact, dict) or any(
         type(impact.get(key)) is not int or impact[key] < 0 for key in ('snapshots', 'clones')
     ):
         sys_exit_with_timestamp(f'Error: Could not preview rollback of {resource}@{snapshot_name}: {error or "unexpected response"}')
+
+    if rollback_confirmed:
+        post(rollback_path, {'keep_shares': True} if collection == 'nas-volumes' else {})
+        if error != '':
+            sys_exit_with_timestamp(f'Error: Could not roll back {resource}@{snapshot_name}: {error or "no response"}')
+        print_with_timestamp(f'Rollback accepted for {resource}@{snapshot_name}')
+        return
 
     result = {
         'resource': resource,
