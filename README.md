@@ -17,7 +17,7 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -51,7 +51,8 @@ generate_readme               	delete_snapshot               	delete_odp_task
 list_volumes                  	list_pools                    	list_shares
 list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
 list_fc_luns                  	list_fc_groups                	list_fc_initiators
-list_iscsi_initiators         	list_iscsi_portals
+list_iscsi_initiators         	list_iscsi_portals            	list_vips
+list_network_interfaces       	list_network_routes
 </pre>
 
 <b>Commands description:</b>
@@ -969,6 +970,29 @@ list_iscsi_initiators         	list_iscsi_portals
         jdss-api-tools.exe list_iscsi_portals --node 192.168.0.220
         jdss-api-tools.exe list_iscsi_portals --node 192.168.0.220 --json
 
+73. <b>List virtual IPs</b>.
+
+    List configured virtual IP addresses by pool on one node. Use --json to return an array.
+
+        jdss-api-tools.exe list_vips --node 192.168.0.220
+        jdss-api-tools.exe list_vips --node 192.168.0.220 --json
+
+74. <b>List network interfaces</b>.
+
+    List network interfaces on one node with their type, IP address, netmask, MAC address and operational state.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_network_interfaces --node 192.168.0.220
+        jdss-api-tools.exe list_network_interfaces --node 192.168.0.220 --json
+
+75. <b>List network routes</b>.
+
+    List configured static routes on one node with their destination, netmask, gateway and interface.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_network_routes --node 192.168.0.220
+        jdss-api-tools.exe list_network_routes --node 192.168.0.220 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1043,4 +1067,5 @@ generate_readme               	delete_snapshot               	delete_odp_task
 list_volumes                  	list_pools                    	list_shares
 list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
 list_fc_luns                  	list_fc_groups                	list_fc_initiators
-list_iscsi_initiators         	list_iscsi_portals
+list_iscsi_initiators         	list_iscsi_portals            	list_vips
+list_network_interfaces       	list_network_routes
