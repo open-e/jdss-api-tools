@@ -138,7 +138,7 @@ action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
     'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools', 'list_shares',
-    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
+    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -315,8 +315,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -1310,6 +1310,27 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s get_ntp_status --node 192.168.0.220{ENDF}
     {LG}%(prog)s get_ntp_status --node 192.168.0.220 --json{ENDF}
 
+{} {BOLD}Get host name{END}.
+
+    Show the configured host name on one node. Use --json to return an object.
+
+    {LG}%(prog)s get_hostname --node 192.168.0.220{ENDF}
+    {LG}%(prog)s get_hostname --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}Get server name{END}.
+
+    Show the configured server name on one node. Use --json to return an object.
+
+    {LG}%(prog)s get_server_name --node 192.168.0.220{ENDF}
+    {LG}%(prog)s get_server_name --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}Get server description{END}.
+
+    Show the configured server description on one node. Use --json to return an object.
+
+    {LG}%(prog)s get_server_description --node 192.168.0.220{ENDF}
+    {LG}%(prog)s get_server_description --node 192.168.0.220 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1380,7 +1401,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status get_hostname get_server_name get_server_description'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2211,7 +2232,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
-    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status') and not args['nodes']:
+    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('list_volumes', 'list_shares') and not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2431,7 +2452,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -6191,6 +6212,39 @@ def list_dns_servers():
     return list_configured_servers('/network/dns', 'DNS')
 
 
+def get_server_description():
+    product = read_report_data('/product', dict)
+    description = product.get('server_description')
+    if not isinstance(description, str):
+        sys_exit_with_timestamp(f'Error: Unexpected server description from {node}')
+    if json_output:
+        return {'server_description': description}
+
+    rows = [('SERVER DESCRIPTION',)]
+    rows.extend((line,) for line in (description or '-').splitlines())
+    print_table(rows)
+
+
+def get_server_name():
+    product = read_report_data('/product', dict)
+    name = product.get('server_name')
+    if not isinstance(name, str):
+        sys_exit_with_timestamp(f'Error: Unexpected server name from {node}')
+    if json_output:
+        return {'server_name': name}
+    print_table([('SERVER NAME',), (name or '-',)])
+
+
+def get_hostname():
+    product = read_report_data('/product', dict)
+    hostname = product.get('host_name')
+    if not isinstance(hostname, str) or not hostname.strip():
+        sys_exit_with_timestamp(f'Error: Unexpected host name from {node}')
+    if json_output:
+        return {'host_name': hostname}
+    print_table([('HOST NAME',), (hostname,)])
+
+
 def get_ntp_status():
     data = read_report_data('/time', dict)
     enabled = data.get('daemon')
@@ -6618,6 +6672,15 @@ def dispatch_command():
 
     elif action == 'get_default_gateway':
         return get_default_gateway()
+
+    elif action == 'get_server_description':
+        return get_server_description()
+
+    elif action == 'get_server_name':
+        return get_server_name()
+
+    elif action == 'get_hostname':
+        return get_hostname()
 
     elif action == 'get_ntp_status':
         return get_ntp_status()

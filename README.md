@@ -17,8 +17,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -54,7 +54,8 @@ list_fc_luns                  	list_fc_groups                	list_fc_initiators
 list_iscsi_initiators         	list_iscsi_portals            	list_vips
 list_network_interfaces       	list_network_routes           	list_dns_servers
 get_default_gateway           	list_ntp_servers              	get_timezone
-get_system_time               	get_ntp_status
+get_system_time               	get_ntp_status                	get_hostname
+get_server_name               	get_server_description
 </pre>
 
 <b>Commands description:</b>
@@ -1040,6 +1041,27 @@ get_system_time               	get_ntp_status
         jdss-api-tools.exe get_ntp_status --node 192.168.0.220
         jdss-api-tools.exe get_ntp_status --node 192.168.0.220 --json
 
+82. <b>Get host name</b>.
+
+    Show the configured host name on one node. Use --json to return an object.
+
+        jdss-api-tools.exe get_hostname --node 192.168.0.220
+        jdss-api-tools.exe get_hostname --node 192.168.0.220 --json
+
+83. <b>Get server name</b>.
+
+    Show the configured server name on one node. Use --json to return an object.
+
+        jdss-api-tools.exe get_server_name --node 192.168.0.220
+        jdss-api-tools.exe get_server_name --node 192.168.0.220 --json
+
+84. <b>Get server description</b>.
+
+    Show the configured server description on one node. Use --json to return an object.
+
+        jdss-api-tools.exe get_server_description --node 192.168.0.220
+        jdss-api-tools.exe get_server_description --node 192.168.0.220 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1117,4 +1139,5 @@ list_fc_luns                  	list_fc_groups                	list_fc_initiators
 list_iscsi_initiators         	list_iscsi_portals            	list_vips
 list_network_interfaces       	list_network_routes           	list_dns_servers
 get_default_gateway           	list_ntp_servers              	get_timezone
-get_system_time               	get_ntp_status
+get_system_time               	get_ntp_status                	get_hostname
+get_server_name               	get_server_description
