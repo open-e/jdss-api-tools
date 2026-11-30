@@ -17,7 +17,7 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -50,7 +50,8 @@ rollback_snapshot             	delete_volume                 	restore_settings
 generate_readme               	delete_snapshot               	delete_odp_task
 list_volumes                  	list_pools                    	list_shares
 list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
-list_fc_luns                  	list_fc_groups
+list_fc_luns                  	list_fc_groups                	list_fc_initiators
+list_iscsi_initiators         	list_iscsi_portals
 </pre>
 
 <b>Commands description:</b>
@@ -943,6 +944,31 @@ list_fc_luns                  	list_fc_groups
         jdss-api-tools.exe list_fc_groups --node 192.168.0.220
         jdss-api-tools.exe list_fc_groups --node 192.168.0.220 --json
 
+70. <b>List Fibre Channel initiators</b>.
+
+    List configured Fibre Channel initiators by pool on one node, with their WWNs and aliases.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_fc_initiators --node 192.168.0.220
+        jdss-api-tools.exe list_fc_initiators --node 192.168.0.220 --json
+
+71. <b>List iSCSI initiators</b>.
+
+    List iSCSI initiators with active sessions on one node and the targets they are connected to.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_iscsi_initiators --node 192.168.0.220
+        jdss-api-tools.exe list_iscsi_initiators --node 192.168.0.220 --json
+
+72. <b>List iSCSI portals</b>.
+
+    List configured iSCSI target portal bindings by pool, with assigned virtual IP addresses.
+    Targets without a virtual IP restriction are shown as unrestricted.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_iscsi_portals --node 192.168.0.220
+        jdss-api-tools.exe list_iscsi_portals --node 192.168.0.220 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1016,4 +1042,5 @@ generate_readme               	delete_snapshot               	delete_odp_task
 </pre>
 list_volumes                  	list_pools                    	list_shares
 list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
-list_fc_luns                  	list_fc_groups
+list_fc_luns                  	list_fc_groups                	list_fc_initiators
+list_iscsi_initiators         	list_iscsi_portals

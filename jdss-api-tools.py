@@ -138,7 +138,7 @@ action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
     'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools', 'list_shares',
-    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
+    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -315,7 +315,7 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -1217,6 +1217,31 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s list_fc_groups --node 192.168.0.220{ENDF}
     {LG}%(prog)s list_fc_groups --node 192.168.0.220 --json{ENDF}
 
+{} {BOLD}List Fibre Channel initiators{END}.
+
+    List configured Fibre Channel initiators by pool on one node, with their WWNs and aliases.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_fc_initiators --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_fc_initiators --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}List iSCSI initiators{END}.
+
+    List iSCSI initiators with active sessions on one node and the targets they are connected to.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_iscsi_initiators --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_iscsi_initiators --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}List iSCSI portals{END}.
+
+    List configured iSCSI target portal bindings by pool, with assigned virtual IP addresses.
+    Targets without a virtual IP restriction are shown as unrestricted.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_iscsi_portals --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_iscsi_portals --node 192.168.0.220 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1287,7 +1312,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2118,7 +2143,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
-    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups') and not args['nodes']:
+    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('list_volumes', 'list_shares') and not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2338,7 +2363,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -4417,8 +4442,8 @@ def activate():
             print_with_timestamp(f"Error: Offline activation not implemented yet. Please use --online option. Node: {node}")
 
 
-def read_report_data(endpoint, expected_type):
-    data = get(endpoint)
+def read_report_data(endpoint, expected_type, *, api_version='auto'):
+    data = get(endpoint, api_version=api_version)
     if error != '' or not isinstance(data, expected_type):
         sys_exit_with_timestamp(f'Error: Could not read {endpoint} from {node}: {error or "unexpected response"}')
     return data
@@ -6039,6 +6064,84 @@ def list_fc_luns():
     print_table(rows)
 
 
+def list_fc_initiators():
+    result = []
+    for pool in read_report_data('/pools', list):
+        name = pool['name']
+        endpoint = f'/pools/{quote(name, safe="")}/san/fc/initiators'
+        for initiator in read_report_data(endpoint, list):
+            result.append({'pool': name, 'wwn': initiator['wwn'], 'alias': initiator.get('alias')})
+    result.sort(key=lambda entry: (entry['pool'], entry['wwn']))
+
+    if json_output:
+        return result
+    if not result:
+        print(f'No Fibre Channel initiators on {node}.')
+        return
+
+    rows = [('POOL', 'WWN', 'ALIAS')]
+    rows.extend((entry['pool'], entry['wwn'], entry['alias'] or '-') for entry in result)
+    print_table(rows)
+
+
+def list_iscsi_initiators():
+    sessions = read_report_data('/san/iscsi/targets/sessions/by-initiator', dict, api_version='v4')
+    result = []
+    for name, connections in sorted(sessions.items()):
+        targets = sorted({connection['target_name'] for connection in connections})
+        result.append({'name': name, 'targets': targets})
+
+    if json_output:
+        return result
+    if not result:
+        print(f'No active iSCSI initiators on {node}.')
+        return
+
+    rows = [('INITIATOR', 'TARGETS')]
+    rows.extend((entry['name'], ', '.join(entry['targets']) or '-') for entry in result)
+    print_table(rows)
+
+
+def list_iscsi_portals():
+    result = []
+    for pool in read_report_data('/pools', list):
+        name = pool['name']
+        path = f'/pools/{quote(name, safe="")}'
+        targets = read_report_data(f'{path}/san/iscsi/targets', list)
+        addresses = None
+        for target in targets:
+            binding = target.get('vip_allowed_portals')
+            if not isinstance(binding, dict) or type(binding.get('enabled')) is not bool:
+                sys_exit_with_timestamp(f'Error: Missing portal configuration for {name}/{target["name"]}')
+            entry = {'pool': name, 'target': target['name']}
+            if not binding['enabled']:
+                result.append({**entry, 'binding': 'unrestricted', 'vip': None, 'address': None})
+                continue
+
+            assigned = binding.get('assigned_vips')
+            if not isinstance(assigned, list):
+                sys_exit_with_timestamp(f'Error: Unexpected portal configuration for {name}/{target["name"]}')
+            if not assigned:
+                result.append({**entry, 'binding': 'vip', 'vip': None, 'address': None})
+                continue
+            if addresses is None:
+                addresses = {vip['name']: vip['address'] for vip in read_report_data(f'{path}/vips', list)}
+            for vip in assigned:
+                result.append({**entry, 'binding': 'vip', 'vip': vip, 'address': addresses.get(vip)})
+    result.sort(key=lambda entry: (entry['pool'], entry['target'], entry['vip'] or ''))
+
+    if json_output:
+        return result
+    if not result:
+        print(f'No iSCSI portal bindings on {node}.')
+        return
+
+    rows = [('POOL', 'TARGET', 'BINDING', 'VIP', 'ADDRESS')]
+    rows.extend((entry['pool'], entry['target'], entry['binding'], entry['vip'] or '-', entry['address'] or '-')
+                for entry in result)
+    print_table(rows)
+
+
 def list_iscsi_sessions():
     endpoint = f'/pools/{quote(pool_name, safe="")}/san/iscsi/targets'
     scope = pool_name
@@ -6306,6 +6409,15 @@ def dispatch_command():
 
     elif action == 'list_fc_luns':
         return list_fc_luns()
+
+    elif action == 'list_fc_initiators':
+        return list_fc_initiators()
+
+    elif action == 'list_iscsi_initiators':
+        return list_iscsi_initiators()
+
+    elif action == 'list_iscsi_portals':
+        return list_iscsi_portals()
 
     elif action == 'list_iscsi_sessions':
         return list_iscsi_sessions()
