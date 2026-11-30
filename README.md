@@ -17,8 +17,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -52,7 +52,8 @@ list_volumes                  	list_pools                    	list_shares
 list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
 list_fc_luns                  	list_fc_groups                	list_fc_initiators
 list_iscsi_initiators         	list_iscsi_portals            	list_vips
-list_network_interfaces       	list_network_routes
+list_network_interfaces       	list_network_routes           	list_dns_servers
+get_default_gateway           	list_ntp_servers
 </pre>
 
 <b>Commands description:</b>
@@ -993,6 +994,30 @@ list_network_interfaces       	list_network_routes
         jdss-api-tools.exe list_network_routes --node 192.168.0.220
         jdss-api-tools.exe list_network_routes --node 192.168.0.220 --json
 
+76. <b>List DNS servers</b>.
+
+    List configured DNS server addresses on one node in configuration order.
+    Use --json to return an array of addresses.
+
+        jdss-api-tools.exe list_dns_servers --node 192.168.0.220
+        jdss-api-tools.exe list_dns_servers --node 192.168.0.220 --json
+
+77. <b>Get default gateway</b>.
+
+    Show the default gateway interface and address on one node.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_default_gateway --node 192.168.0.220
+        jdss-api-tools.exe get_default_gateway --node 192.168.0.220 --json
+
+78. <b>List NTP servers</b>.
+
+    List configured NTP servers on one node in configuration order.
+    Use --json to return an array of server names or addresses.
+
+        jdss-api-tools.exe list_ntp_servers --node 192.168.0.220
+        jdss-api-tools.exe list_ntp_servers --node 192.168.0.220 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1068,4 +1093,5 @@ list_volumes                  	list_pools                    	list_shares
 list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
 list_fc_luns                  	list_fc_groups                	list_fc_initiators
 list_iscsi_initiators         	list_iscsi_portals            	list_vips
-list_network_interfaces       	list_network_routes
+list_network_interfaces       	list_network_routes           	list_dns_servers
+get_default_gateway           	list_ntp_servers
