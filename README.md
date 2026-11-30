@@ -17,7 +17,7 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -58,7 +58,8 @@ get_system_time               	get_ntp_status                	get_hostname
 get_server_name               	get_server_description        	get_product_version
 get_serial_number             	get_license_status            	list_support_plans
 list_license_extensions       	get_license_agreement         	list_cluster_nodes
-list_cluster_resources        	get_cluster_status
+list_cluster_resources        	get_cluster_status            	list_cluster_rings
+list_cluster_ping_nodes       	list_cluster_remote_disk_paths
 </pre>
 
 <b>Commands description:</b>
@@ -1135,6 +1136,30 @@ list_cluster_resources        	get_cluster_status
         jdss-api-tools.exe get_cluster_status --node 192.168.0.220
         jdss-api-tools.exe get_cluster_status --node 192.168.0.220 --json
 
+94. <b>List cluster rings</b>.
+
+    List cluster rings with their IDs, status and interfaces assigned to each node.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_cluster_rings --node 192.168.0.220
+        jdss-api-tools.exe list_cluster_rings --node 192.168.0.220 --json
+
+95. <b>List cluster ping nodes</b>.
+
+    List addresses monitored by the cluster and their status on each node.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_cluster_ping_nodes --node 192.168.0.220
+        jdss-api-tools.exe list_cluster_ping_nodes --node 192.168.0.220 --json
+
+96. <b>List cluster remote disk paths</b>.
+
+    List remote disk paths with the interface and status on each cluster node.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_cluster_remote_disk_paths --node 192.168.0.220
+        jdss-api-tools.exe list_cluster_remote_disk_paths --node 192.168.0.220 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1216,4 +1241,5 @@ get_system_time               	get_ntp_status                	get_hostname
 get_server_name               	get_server_description        	get_product_version
 get_serial_number             	get_license_status            	list_support_plans
 list_license_extensions       	get_license_agreement         	list_cluster_nodes
-list_cluster_resources        	get_cluster_status
+list_cluster_resources        	get_cluster_status            	list_cluster_rings
+list_cluster_ping_nodes       	list_cluster_remote_disk_paths
