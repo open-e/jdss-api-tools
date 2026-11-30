@@ -138,7 +138,7 @@ action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
     'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools', 'list_shares',
-    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
+    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -315,8 +315,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -1331,6 +1331,28 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s get_server_description --node 192.168.0.220{ENDF}
     {LG}%(prog)s get_server_description --node 192.168.0.220 --json{ENDF}
 
+{} {BOLD}Get product version{END}.
+
+    Show the JovianDSS software version on one node. Use --json to return an object.
+
+    {LG}%(prog)s get_product_version --node 192.168.0.220{ENDF}
+    {LG}%(prog)s get_product_version --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}Get serial number{END}.
+
+    Show the JovianDSS serial number on one node. Use --json to return an object.
+
+    {LG}%(prog)s get_serial_number --node 192.168.0.220{ENDF}
+    {LG}%(prog)s get_serial_number --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}Get license status{END}.
+
+    Show the JovianDSS activation status, license type and days until activation expires.
+    Use --json to return an object.
+
+    {LG}%(prog)s get_license_status --node 192.168.0.220{ENDF}
+    {LG}%(prog)s get_license_status --node 192.168.0.220 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1401,7 +1423,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status get_hostname get_server_name get_server_description'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status get_hostname get_server_name get_server_description get_product_version get_serial_number get_license_status'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2232,7 +2254,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
-    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description') and not args['nodes']:
+    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('list_volumes', 'list_shares') and not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2452,7 +2474,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -6212,6 +6234,53 @@ def list_dns_servers():
     return list_configured_servers('/network/dns', 'DNS')
 
 
+def get_license_status():
+    data = read_report_data('/product/life-time', dict)
+    state = data.get('life_time_state')
+    key_type = data.get('pk_type')
+    days = data.get('life_time_days')
+    if type(state) is not int:
+        sys_exit_with_timestamp(f'Error: Unexpected license status from {node}')
+
+    states = {
+        0: 'unknown or no product key',
+        1: 'trial not activated',
+        2: 'trial activated',
+        3: 'full license not activated',
+        4: 'full license requires periodic refresh',
+        5: 'full license activated',
+    }
+    license_type = {0: 'trial', 1: 'full'}.get(key_type, 'unknown') if type(key_type) is int else 'unknown'
+    status = states.get(state, 'unknown')
+    days_remaining = days if type(days) is int and days >= 0 else None
+    if json_output:
+        return {'license_type': license_type, 'status': status, 'state_code': state,
+                'days_remaining': days_remaining}
+
+    print_table([('LICENSE TYPE', 'ACTIVATION STATUS', 'STATE CODE', 'DAYS REMAINING'),
+                 (license_type, status, str(state), '-' if days_remaining is None else str(days_remaining))])
+
+
+def get_serial_number():
+    product = read_report_data('/product', dict)
+    serial = product.get('serial_number')
+    if not isinstance(serial, str) or not serial.strip():
+        sys_exit_with_timestamp(f'Error: Unexpected serial number from {node}')
+    if json_output:
+        return {'serial_number': serial}
+    print_table([('SERIAL NUMBER',), (serial,)])
+
+
+def get_product_version():
+    product = read_report_data('/product', dict)
+    version = product.get('header') or product.get('version_name')
+    if not isinstance(version, str) or not version.strip():
+        sys_exit_with_timestamp(f'Error: Unexpected product version from {node}')
+    if json_output:
+        return {'software_version': version}
+    print_table([('PRODUCT VERSION',), (version,)])
+
+
 def get_server_description():
     product = read_report_data('/product', dict)
     description = product.get('server_description')
@@ -6672,6 +6741,15 @@ def dispatch_command():
 
     elif action == 'get_default_gateway':
         return get_default_gateway()
+
+    elif action == 'get_license_status':
+        return get_license_status()
+
+    elif action == 'get_serial_number':
+        return get_serial_number()
+
+    elif action == 'get_product_version':
+        return get_product_version()
 
     elif action == 'get_server_description':
         return get_server_description()
