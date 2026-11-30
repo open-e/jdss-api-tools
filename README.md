@@ -17,7 +17,7 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -49,7 +49,8 @@ create_odp_task               	modify_odp_task               	create_snapshot
 rollback_snapshot             	delete_volume                 	restore_settings
 generate_readme               	delete_snapshot               	delete_odp_task
 list_volumes                  	list_pools                    	list_shares
-list_iscsi_targets            	list_iscsi_luns
+list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
+list_fc_luns                  	list_fc_groups
 </pre>
 
 <b>Commands description:</b>
@@ -918,6 +919,30 @@ list_iscsi_targets            	list_iscsi_luns
         jdss-api-tools.exe list_iscsi_luns --node 192.168.0.220
         jdss-api-tools.exe list_iscsi_luns --node 192.168.0.220 --json
 
+67. <b>List Fibre Channel targets</b>.
+
+    List Fibre Channel target ports on one node, including WWN, alias and status.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_fc_targets --node 192.168.0.220
+        jdss-api-tools.exe list_fc_targets --node 192.168.0.220 --json
+
+68. <b>List Fibre Channel LUNs</b>.
+
+    List Fibre Channel LUN mappings by pool and FC group on one node.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_fc_luns --node 192.168.0.220
+        jdss-api-tools.exe list_fc_luns --node 192.168.0.220 --json
+
+69. <b>List Fibre Channel groups</b>.
+
+    List Fibre Channel groups by pool with their aliases and active status.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_fc_groups --node 192.168.0.220
+        jdss-api-tools.exe list_fc_groups --node 192.168.0.220 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -990,4 +1015,5 @@ rollback_snapshot             	delete_volume                 	restore_settings
 generate_readme               	delete_snapshot               	delete_odp_task
 </pre>
 list_volumes                  	list_pools                    	list_shares
-list_iscsi_targets            	list_iscsi_luns
+list_iscsi_targets            	list_iscsi_luns               	list_fc_targets
+list_fc_luns                  	list_fc_groups

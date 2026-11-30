@@ -138,7 +138,7 @@ action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
     'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools', 'list_shares',
-    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
+    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -315,7 +315,7 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -1193,6 +1193,30 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s list_iscsi_luns --node 192.168.0.220{ENDF}
     {LG}%(prog)s list_iscsi_luns --node 192.168.0.220 --json{ENDF}
 
+{} {BOLD}List Fibre Channel targets{END}.
+
+    List Fibre Channel target ports on one node, including WWN, alias and status.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_fc_targets --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_fc_targets --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}List Fibre Channel LUNs{END}.
+
+    List Fibre Channel LUN mappings by pool and FC group on one node.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_fc_luns --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_fc_luns --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}List Fibre Channel groups{END}.
+
+    List Fibre Channel groups by pool with their aliases and active status.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_fc_groups --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_fc_groups --node 192.168.0.220 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1263,7 +1287,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2094,7 +2118,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
-    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns') and not args['nodes']:
+    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('list_volumes', 'list_shares') and not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2314,7 +2338,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5951,6 +5975,70 @@ def list_iscsi_luns():
     print_table(rows)
 
 
+def list_fc_targets():
+    targets = sorted(read_report_data('/san/fc/targets', list), key=lambda target: target['wwn'])
+    if json_output:
+        return targets
+    if not targets:
+        print(f'No Fibre Channel targets on {node}.')
+        return
+
+    rows = [('WWN', 'ALIAS', 'STATUS', 'TARGET MODE', 'HARDWARE', 'PARENT HOST')]
+    flags = {True: 'yes', False: 'no', None: '-'}
+    for target in targets:
+        rows.append((target['wwn'], target.get('alias') or '-', target.get('status') or '-',
+                     flags[target.get('is_target_mode_enabled')], flags[target.get('is_hw_target')],
+                     target.get('parent_host') or '-'))
+    print_table(rows)
+
+
+def read_fc_groups():
+    for pool in read_report_data('/pools', list):
+        name = pool['name']
+        endpoint = f'/pools/{quote(name, safe="")}/san/fc/groups'
+        for group in read_report_data(endpoint, list):
+            yield name, group
+
+
+def list_fc_groups():
+    result = [{'pool': pool, 'name': group['name'], 'alias': group.get('alias'),
+               'active': group.get('active')} for pool, group in read_fc_groups()]
+    result.sort(key=lambda entry: (entry['pool'], entry['name']))
+    if json_output:
+        return result
+    if not result:
+        print(f'No Fibre Channel groups on {node}.')
+        return
+
+    rows = [('POOL', 'FC GROUP', 'ALIAS', 'ACTIVE')]
+    labels = {True: 'yes', False: 'no', None: '-'}
+    rows.extend((entry['pool'], entry['name'], entry['alias'] or '-', labels[entry['active']])
+                for entry in result)
+    print_table(rows)
+
+
+def list_fc_luns():
+    result = []
+    for pool, group in read_fc_groups():
+        luns = group.get('luns')
+        if not isinstance(luns, list):
+            sys_exit_with_timestamp(f'Error: Unexpected LUN list for FC group {pool}/{group["name"]}')
+        for lun in luns:
+            result.append({'pool': pool, 'group': group['name'],
+                           'lun': int(lun['lun']), 'volume_name': lun['volume_name']})
+    result.sort(key=lambda entry: (entry['pool'], entry['group'], entry['lun']))
+
+    if json_output:
+        return result
+    if not result:
+        print(f'No Fibre Channel LUNs on {node}.')
+        return
+
+    rows = [('POOL', 'FC GROUP', 'LUN', 'VOLUME')]
+    rows.extend((entry['pool'], entry['group'], str(entry['lun']), entry['volume_name']) for entry in result)
+    print_table(rows)
+
+
 def list_iscsi_sessions():
     endpoint = f'/pools/{quote(pool_name, safe="")}/san/iscsi/targets'
     scope = pool_name
@@ -6209,6 +6297,15 @@ def dispatch_command():
 
     elif action == 'list_iscsi_luns':
         return list_iscsi_luns()
+
+    elif action == 'list_fc_targets':
+        return list_fc_targets()
+
+    elif action == 'list_fc_groups':
+        return list_fc_groups()
+
+    elif action == 'list_fc_luns':
+        return list_fc_luns()
 
     elif action == 'list_iscsi_sessions':
         return list_iscsi_sessions()
