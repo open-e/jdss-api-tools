@@ -138,7 +138,7 @@ action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
     'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools', 'list_shares',
-    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
+    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -315,8 +315,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -1353,6 +1353,30 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s get_license_status --node 192.168.0.220{ENDF}
     {LG}%(prog)s get_license_status --node 192.168.0.220 --json{ENDF}
 
+{} {BOLD}List support plans{END}.
+
+    List JovianDSS support plans on one node with their providers and validity periods in UTC.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_support_plans --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_support_plans --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}List license extensions{END}.
+
+    List applied JovianDSS license extensions with their types and values.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_license_extensions --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_license_extensions --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}Get license agreement status{END}.
+
+    Show whether the JovianDSS license agreement has been accepted on one node.
+    Use --json to return an object.
+
+    {LG}%(prog)s get_license_agreement --node 192.168.0.220{ENDF}
+    {LG}%(prog)s get_license_agreement --node 192.168.0.220 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1423,7 +1447,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status get_hostname get_server_name get_server_description get_product_version get_serial_number get_license_status'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status get_hostname get_server_name get_server_description get_product_version get_serial_number get_license_status list_support_plans list_license_extensions get_license_agreement'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2254,7 +2278,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
-    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status') and not args['nodes']:
+    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('list_volumes', 'list_shares') and not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2474,7 +2498,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -6234,6 +6258,70 @@ def list_dns_servers():
     return list_configured_servers('/network/dns', 'DNS')
 
 
+def get_license_agreement():
+    data = read_report_data('/product/license/agreement', dict)
+    accepted = data.get('license_accepted', data.get('accepted'))
+    if not isinstance(accepted, bool):
+        sys_exit_with_timestamp(f'Error: Unexpected license agreement status from {node}')
+    if json_output:
+        return {'license_accepted': accepted}
+    print_table([('LICENSE AGREEMENT',), ('accepted' if accepted else 'not accepted',)])
+
+
+def list_license_extensions():
+    data = read_report_data('/licenses/extensions', dict)
+    extensions = []
+    for entry in data.values():
+        if not isinstance(entry, dict) or not isinstance(entry.get('type'), str):
+            sys_exit_with_timestamp(f'Error: Unexpected license extension from {node}')
+        value = entry.get('value')
+        extensions.append({'type': entry['type'], 'value': None if value == 'None' else value})
+    extensions.sort(key=lambda entry: (entry['type'], str(entry['value'])))
+
+    if json_output:
+        return extensions
+    if not extensions:
+        print(f'No license extensions on {node}.')
+        return
+
+    rows = [('TYPE', 'VALUE')]
+    rows.extend((entry['type'], '-' if entry['value'] in (None, '') else str(entry['value']))
+                for entry in extensions)
+    print_table(rows)
+
+
+def list_support_plans():
+    data = read_report_data('/product/support_plans', dict)
+    entries = data.get('entries')
+    if not isinstance(entries, list) or any(not isinstance(plan, dict) for plan in entries):
+        sys_exit_with_timestamp(f'Error: Unexpected support plan list from {node}')
+
+    fields = ('plan_id', 'name', 'provider', 'start', 'end')
+    plans = []
+    for entry in entries:
+        plan = {field: entry.get(field) for field in fields}
+        for field in ('start', 'end'):
+            timestamp = plan[field]
+            if timestamp is None:
+                continue
+            try:
+                plan[field] = datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc).isoformat()
+            except (TypeError, ValueError, OverflowError, OSError):
+                sys_exit_with_timestamp(f'Error: Invalid support plan {field} timestamp from {node}')
+        plans.append(plan)
+
+    if json_output:
+        return plans
+    if not plans:
+        print(f'No support plans on {node}.')
+        return
+
+    rows = [('PLAN ID', 'NAME', 'PROVIDER', 'START (UTC)', 'END (UTC)')]
+    rows.extend(tuple('-' if plan[field] in (None, '') else str(plan[field]) for field in fields)
+                for plan in plans)
+    print_table(rows)
+
+
 def get_license_status():
     data = read_report_data('/product/life-time', dict)
     state = data.get('life_time_state')
@@ -6741,6 +6829,15 @@ def dispatch_command():
 
     elif action == 'get_default_gateway':
         return get_default_gateway()
+
+    elif action == 'get_license_agreement':
+        return get_license_agreement()
+
+    elif action == 'list_license_extensions':
+        return list_license_extensions()
+
+    elif action == 'list_support_plans':
+        return list_support_plans()
 
     elif action == 'get_license_status':
         return get_license_status()
