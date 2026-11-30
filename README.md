@@ -17,7 +17,7 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -59,7 +59,8 @@ get_server_name               	get_server_description        	get_product_versio
 get_serial_number             	get_license_status            	list_support_plans
 list_license_extensions       	get_license_agreement         	list_cluster_nodes
 list_cluster_resources        	get_cluster_status            	list_cluster_rings
-list_cluster_ping_nodes       	list_cluster_remote_disk_paths
+list_cluster_ping_nodes       	list_cluster_remote_disk_paths	list_cluster_remote_disks
+list_cluster_local_disks      	list_cluster_shared_disks
 </pre>
 
 <b>Commands description:</b>
@@ -1160,6 +1161,30 @@ list_cluster_ping_nodes       	list_cluster_remote_disk_paths
         jdss-api-tools.exe list_cluster_remote_disk_paths --node 192.168.0.220
         jdss-api-tools.exe list_cluster_remote_disk_paths --node 192.168.0.220 --json
 
+97. <b>List cluster remote disks</b>.
+
+    List remote cluster disks reported with iSCSI origin in the node disk inventory.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_cluster_remote_disks --node 192.168.0.220
+        jdss-api-tools.exe list_cluster_remote_disks --node 192.168.0.220 --json
+
+98. <b>List cluster local disks</b>.
+
+    List disks reported with local origin in the specified node disk inventory.
+    Use --json to return an array.
+
+        jdss-api-tools.exe list_cluster_local_disks --node 192.168.0.220
+        jdss-api-tools.exe list_cluster_local_disks --node 192.168.0.220 --json
+
+99. <b>List cluster shared disks</b>.
+
+    List disks reported as local and present on the specified node and at least one cluster peer.
+    Match disks by ID. Use --json to return an array.
+
+        jdss-api-tools.exe list_cluster_shared_disks --node 192.168.0.220
+        jdss-api-tools.exe list_cluster_shared_disks --node 192.168.0.220 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1242,4 +1267,5 @@ get_server_name               	get_server_description        	get_product_versio
 get_serial_number             	get_license_status            	list_support_plans
 list_license_extensions       	get_license_agreement         	list_cluster_nodes
 list_cluster_resources        	get_cluster_status            	list_cluster_rings
-list_cluster_ping_nodes       	list_cluster_remote_disk_paths
+list_cluster_ping_nodes       	list_cluster_remote_disk_paths	list_cluster_remote_disks
+list_cluster_local_disks      	list_cluster_shared_disks
