@@ -137,8 +137,8 @@ action                  = ''
 action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
-    'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools',
-    'disk_health', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
+    'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools', 'list_shares',
+    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -314,8 +314,8 @@ The certificate must match the node IP address. Example:
     jdss-api-tools list_disks --node 192.168.0.220 --ca_cert C:/certs/jovian-ca.pem
 
 
-Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, disk_health,
-list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
+list_iscsi_targets, list_iscsi_luns, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
@@ -1170,6 +1170,29 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s list_pools --node 192.168.0.220{ENDF}
     {LG}%(prog)s list_pools --node 192.168.0.220 --json{ENDF}
 
+{} {BOLD}List shares{END}.
+
+    List NAS shares in one pool with their dataset paths and SMB and NFS status.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_shares --node 192.168.0.220 --pool Pool-0{ENDF}
+    {LG}%(prog)s list_shares --node 192.168.0.220 --pool Pool-0 --json{ENDF}
+
+{} {BOLD}List iSCSI targets{END}.
+
+    List iSCSI targets and their pools on one node. Use --json to return an array.
+
+    {LG}%(prog)s list_iscsi_targets --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_iscsi_targets --node 192.168.0.220 --json{ENDF}
+
+{} {BOLD}List iSCSI LUNs{END}.
+
+    List iSCSI LUNs with their pools, targets, LUN numbers and zvol names.
+    Use --json to return an array.
+
+    {LG}%(prog)s list_iscsi_luns --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_iscsi_luns --node 192.168.0.220 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1240,7 +1263,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2071,11 +2094,11 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
-    if action == 'list_pools' and not args['nodes']:
-        parser.error('list_pools requires one --node')
+    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns') and not args['nodes']:
+        parser.error(f'{action} requires one --node')
 
-    if action == 'list_volumes' and not (pool_name and len(pool_name) == 1 and args['nodes']):
-        parser.error('list_volumes requires one --pool and one --node')
+    if action in ('list_volumes', 'list_shares') and not (pool_name and len(pool_name) == 1 and args['nodes']):
+        parser.error(f'{action} requires one --pool and one --node')
 
     if action == 'list_iscsi_sessions':
         if not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2291,7 +2314,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5772,6 +5795,36 @@ def list_pools():
     print_table(rows)
 
 
+def list_shares():
+    data = read_report_data('/shares?page=0&per_page=0&sort_by=name&order=asc', dict)
+    entries = data.get('entries')
+    if not isinstance(entries, list):
+        sys_exit_with_timestamp(f'Error: Unexpected share list from {node}')
+
+    result = []
+    for share in entries:
+        path = share['path']
+        if path != pool_name and not path.startswith(f'{pool_name}/'):
+            continue
+        entry = {'name': share['name'], 'path': path}
+        for protocol in ('smb', 'nfs'):
+            settings = share.get(protocol)
+            entry[f'{protocol}_enabled'] = settings.get('enabled') if isinstance(settings, dict) else None
+        result.append(entry)
+
+    if json_output:
+        return result
+    if not result:
+        print(f'No NAS shares in {pool_name}.')
+        return
+
+    labels = {True: 'enabled', False: 'disabled', None: '-'}
+    rows = [('SHARE', 'PATH', 'SMB', 'NFS')]
+    for entry in result:
+        rows.append((entry['name'], entry['path'], labels[entry['smb_enabled']], labels[entry['nfs_enabled']]))
+    print_table(rows)
+
+
 def list_volumes():
     pool_path = f'/pools/{quote(pool_name, safe="")}'
     result = []
@@ -5851,6 +5904,51 @@ def disk_health():
         status = 'passed' if result is True else 'failed' if result is False else 'unknown'
         load_error = ' (SMART read error reported)' if disk.get('smart_load_error') else ''
         print(f'{disk["name"]} [{disk["id"]}]: {status}{load_error}')
+
+
+def read_iscsi_targets():
+    result = []
+    for pool in read_report_data('/pools', list):
+        name = pool['name']
+        endpoint = f'/pools/{quote(name, safe="")}/san/iscsi/targets'
+        for target in read_report_data(endpoint, list):
+            result.append({'pool': name, 'name': target['name']})
+    return sorted(result, key=lambda target: (target['pool'], target['name']))
+
+
+def list_iscsi_targets():
+    result = read_iscsi_targets()
+
+    if json_output:
+        return result
+    if not result:
+        print(f'No iSCSI targets on {node}.')
+        return
+
+    rows = [('POOL', 'TARGET')]
+    rows.extend((target['pool'], target['name']) for target in result)
+    print_table(rows)
+
+
+def list_iscsi_luns():
+    result = []
+    for target in read_iscsi_targets():
+        pool = quote(target['pool'], safe='')
+        name = quote(target['name'], safe='')
+        endpoint = f'/pools/{pool}/san/iscsi/targets/{name}/luns'
+        for lun in sorted(read_report_data(endpoint, list), key=lambda item: int(item['lun'])):
+            result.append({'pool': target['pool'], 'target': target['name'],
+                           'lun': int(lun['lun']), 'name': lun['name']})
+
+    if json_output:
+        return result
+    if not result:
+        print(f'No iSCSI LUNs on {node}.')
+        return
+
+    rows = [('POOL', 'TARGET', 'LUN', 'ZVOL')]
+    rows.extend((entry['pool'], entry['target'], str(entry['lun']), entry['name']) for entry in result)
+    print_table(rows)
 
 
 def list_iscsi_sessions():
@@ -6100,8 +6198,17 @@ def dispatch_command():
     elif action == 'list_pools':
         return list_pools()
 
+    elif action == 'list_shares':
+        return list_shares()
+
     elif action == 'list_volumes':
         return list_volumes()
+
+    elif action == 'list_iscsi_targets':
+        return list_iscsi_targets()
+
+    elif action == 'list_iscsi_luns':
+        return list_iscsi_luns()
 
     elif action == 'list_iscsi_sessions':
         return list_iscsi_sessions()
