@@ -137,7 +137,7 @@ action                  = ''
 action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
-    'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes',
+    'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools',
     'disk_health', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
@@ -314,7 +314,7 @@ The certificate must match the node IP address. Example:
     jdss-api-tools list_disks --node 192.168.0.220 --ca_cert C:/certs/jovian-ca.pem
 
 
-Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, disk_health,
+Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, disk_health,
 list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
@@ -1162,6 +1162,14 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s list_volumes --node 192.168.0.220 --pool Pool-0{ENDF}
     {LG}%(prog)s list_volumes --node 192.168.0.220 --pool Pool-0 --json{ENDF}
 
+{} {BOLD}List pools{END}.
+
+    List pools on one node with their health, size and available capacity.
+    Use --json to return an array with capacities in bytes.
+
+    {LG}%(prog)s list_pools --node 192.168.0.220{ENDF}
+    {LG}%(prog)s list_pools --node 192.168.0.220 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1232,7 +1240,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2063,6 +2071,9 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
+    if action == 'list_pools' and not args['nodes']:
+        parser.error('list_pools requires one --node')
+
     if action == 'list_volumes' and not (pool_name and len(pool_name) == 1 and args['nodes']):
         parser.error('list_volumes requires one --pool and one --node')
 
@@ -2280,7 +2291,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5739,6 +5750,28 @@ def print_table(rows):
         print('  '.join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
 
 
+def list_pools():
+    pools = read_report_data('/pools', list)
+    result = []
+    for pool in sorted(pools, key=lambda item: item['name']):
+        entry = {'name': pool['name'], 'health': pool.get('health')}
+        for field in ('size', 'available'):
+            value = str(pool.get(field))
+            entry[f'{field}_bytes'] = int(value) if value.isascii() and value.isdecimal() else None
+        result.append(entry)
+
+    if json_output:
+        return result
+    if not result:
+        print('No pools found.')
+        return
+
+    rows = [('POOL', 'HEALTH', 'SIZE (BYTES)', 'AVAILABLE (BYTES)')]
+    for entry in result:
+        rows.append(tuple('-' if value is None else str(value) for value in entry.values()))
+    print_table(rows)
+
+
 def list_volumes():
     pool_path = f'/pools/{quote(pool_name, safe="")}'
     result = []
@@ -6063,6 +6096,9 @@ def dispatch_command():
 
     elif action == 'list_disks':
         return list_disks()
+
+    elif action == 'list_pools':
+        return list_pools()
 
     elif action == 'list_volumes':
         return list_volumes()
