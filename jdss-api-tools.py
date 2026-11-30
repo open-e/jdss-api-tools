@@ -137,7 +137,7 @@ action                  = ''
 action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
-    'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks',
+    'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes',
     'disk_health', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
@@ -314,7 +314,7 @@ The certificate must match the node IP address. Example:
     jdss-api-tools list_disks --node 192.168.0.220 --ca_cert C:/certs/jovian-ca.pem
 
 
-Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, disk_health,
+Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, disk_health,
 list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
 document. Lists return arrays, and task details, disk details, flag state and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
@@ -1154,6 +1154,14 @@ info and list_snapshots return an array with one report per node. The info JSON 
 
     {LG}%(prog)s delete_odp_task --node 192.168.0.220 --task_name Pool-0/vol01 --confirm{ENDF}
 
+
+{} {BOLD}List volumes{END}.
+
+    List zvols and NAS datasets in one pool. Use --json to return an array with sizes in bytes.
+
+    {LG}%(prog)s list_volumes --node 192.168.0.220 --pool Pool-0{ENDF}
+    {LG}%(prog)s list_volumes --node 192.168.0.220 --pool Pool-0 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1224,7 +1232,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -2055,6 +2063,9 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
+    if action == 'list_volumes' and not (pool_name and len(pool_name) == 1 and args['nodes']):
+        parser.error('list_volumes requires one --pool and one --node')
+
     if action == 'list_iscsi_sessions':
         if not (pool_name and len(pool_name) == 1 and args['nodes']):
             parser.error('list_iscsi_sessions requires one --pool and one --node')
@@ -2269,7 +2280,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -5728,6 +5739,35 @@ def print_table(rows):
         print('  '.join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
 
 
+def list_volumes():
+    pool_path = f'/pools/{quote(pool_name, safe="")}'
+    result = []
+    for collection, kind in (('volumes', 'zvol'), ('nas-volumes', 'dataset')):
+        for volume in read_report_data(f'{pool_path}/{collection}', list):
+            name = volume['name']
+            entry = {'name': name, 'full_name': volume.get('full_name') or f'{pool_name}/{name}', 'type': kind}
+            for label, field in (('size_bytes', 'volsize'), ('used_bytes', 'used'), ('available_bytes', 'available')):
+                value = volume.get(field)
+                entry[label] = int(value) if str(value).isascii() and str(value).isdecimal() else None
+            result.append(entry)
+    result.sort(key=lambda entry: entry['full_name'])
+    if json_output:
+        return result
+    if not result:
+        print(f'No zvols or NAS datasets in {pool_name}.')
+        return
+
+    rows = [('VOLUME', 'TYPE', 'SIZE', 'USED', 'AVAILABLE')]
+    for entry in result:
+        sizes = [
+            '-' if value is None else f'{value} B' if value < 1024
+            else bytes2human(value, format='%(value).2f %(symbol)sB', symbols='iec')
+            for value in (entry['size_bytes'], entry['used_bytes'], entry['available_bytes'])
+        ]
+        rows.append((entry['full_name'], entry['type'], *sizes))
+    print_table(rows)
+
+
 def list_disks():
     disks = get('/disks')
     if error or not isinstance(disks, list):
@@ -6023,6 +6063,9 @@ def dispatch_command():
 
     elif action == 'list_disks':
         return list_disks()
+
+    elif action == 'list_volumes':
+        return list_volumes()
 
     elif action == 'list_iscsi_sessions':
         return list_iscsi_sessions()
