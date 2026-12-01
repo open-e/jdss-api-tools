@@ -17,8 +17,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, get_cluster_node_fc_target, get_cluster_node_interface, get_cluster_node_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details, FC target details, cluster interface details and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -62,7 +62,8 @@ list_cluster_resources        	get_cluster_status            	list_cluster_rings
 list_cluster_ping_nodes       	list_cluster_remote_disk_paths	list_cluster_remote_disks
 list_cluster_local_disks      	list_cluster_shared_disks     	get_cluster_ping_nodes_policy
 get_cluster_node              	list_cluster_node_interfaces  	list_cluster_node_pools
-get_cluster_node_pool         	list_cluster_node_fc_targets
+get_cluster_node_pool         	list_cluster_node_fc_targets  	get_cluster_node_fc_target
+get_cluster_node_interface    	get_cluster_node_status
 </pre>
 
 <b>Commands description:</b>
@@ -1233,6 +1234,30 @@ get_cluster_node_pool         	list_cluster_node_fc_targets
         jdss-api-tools.exe list_cluster_node_fc_targets --node 192.168.0.220 --node_id 51af01a0
         jdss-api-tools.exe list_cluster_node_fc_targets --node 192.168.0.220 --node_id 51af01a0 --json
 
+106. <b>Get cluster node Fibre Channel target</b>.
+
+    Show details for the specified cluster node ID and Fibre Channel target WWN.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_cluster_node_fc_target --node 192.168.0.220 --node_id 51af01a0 --wwn 21:00:00:00:00:00:00:01
+        jdss-api-tools.exe get_cluster_node_fc_target --node 192.168.0.220 --node_id 51af01a0 --wwn 21:00:00:00:00:00:00:01 --json
+
+107. <b>Get cluster node interface details</b>.
+
+    Show details for the specified network interface on a cluster node.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_cluster_node_interface --node 192.168.0.220 --node_id 51af01a0 --interface eth0
+        jdss-api-tools.exe get_cluster_node_interface --node 192.168.0.220 --node_id 51af01a0 --interface eth0 --json
+
+108. <b>Get cluster node status</b>.
+
+    Show the cluster status and whether clustering is enabled for the selected node ID.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_cluster_node_status --node 192.168.0.220 --node_id 51af01a0
+        jdss-api-tools.exe get_cluster_node_status --node 192.168.0.220 --node_id 51af01a0 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1318,4 +1343,5 @@ list_cluster_resources        	get_cluster_status            	list_cluster_rings
 list_cluster_ping_nodes       	list_cluster_remote_disk_paths	list_cluster_remote_disks
 list_cluster_local_disks      	list_cluster_shared_disks     	get_cluster_ping_nodes_policy
 get_cluster_node              	list_cluster_node_interfaces  	list_cluster_node_pools
-get_cluster_node_pool         	list_cluster_node_fc_targets
+get_cluster_node_pool         	list_cluster_node_fc_targets  	get_cluster_node_fc_target
+get_cluster_node_interface    	get_cluster_node_status
