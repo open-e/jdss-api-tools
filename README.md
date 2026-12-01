@@ -17,8 +17,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, get_cluster_node_fc_target, get_cluster_node_interface, get_cluster_node_status, get_cluster_ping_node, get_cluster_remote_disk_path, get_cluster_ring, get_cluster_resource, get_pool, list_pool_disks, get_pool_disk, list_pool_vdevs, get_pool_vdev, list_pool_vdev_disks, get_pool_vdev_disk, get_pool_scrub_status, get_pool_scrub_schedule, get_pool_trim_status, get_pool_initialize_status, get_pool_resilver_status, get_pool_iostats, get_pool_encryption_status, get_pool_dedup_status, get_pool_autoreplace_status, get_pool_import_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details, FC target details, cluster interface details, ping node details, remote disk path details, ring details, cluster resource details, pool details, pool disk details, vdev details, vdev disk details, scrub status, TRIM status, initialization status, resilver status, I/O statistics, encryption status, deduplication status, autoreplace status, import status and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, get_cluster_node_fc_target, get_cluster_node_interface, get_cluster_node_status, get_cluster_ping_node, get_cluster_remote_disk_path, get_cluster_ring, get_cluster_resource, get_pool, list_pool_disks, get_pool_disk, list_pool_vdevs, get_pool_vdev, list_pool_vdev_disks, get_pool_vdev_disk, get_pool_scrub_status, get_pool_scrub_schedule, get_pool_trim_status, get_pool_initialize_status, get_pool_resilver_status, get_pool_iostats, get_pool_encryption_status, get_pool_dedup_status, get_pool_autoreplace_status, get_pool_import_status, get_pool_special_small_blocks, get_pool_sysvol_upgrade_status, get_pool_license_storage_capacity, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details, FC target details, cluster interface details, ping node details, remote disk path details, ring details, cluster resource details, pool details, pool disk details, vdev details, vdev disk details, scrub status, TRIM status, initialization status, resilver status, I/O statistics, encryption status, deduplication status, autoreplace status, import status, special small blocks, system volume upgrade status, licensed storage capacity and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -70,7 +70,8 @@ list_pool_vdevs               	get_pool_vdev                 	list_pool_vdev_dis
 get_pool_vdev_disk            	get_pool_scrub_status         	get_pool_scrub_schedule
 get_pool_trim_status          	get_pool_initialize_status    	get_pool_resilver_status
 get_pool_iostats              	get_pool_encryption_status    	get_pool_dedup_status
-get_pool_autoreplace_status   	get_pool_import_status
+get_pool_autoreplace_status   	get_pool_import_status        	get_pool_special_small_blocks
+get_pool_sysvol_upgrade_status	get_pool_license_storage_capacity
 </pre>
 
 <b>Commands description:</b>
@@ -1426,6 +1427,30 @@ get_pool_autoreplace_status   	get_pool_import_status
         jdss-api-tools.exe get_pool_import_status --node 192.168.0.220 --pool Pool-0
         jdss-api-tools.exe get_pool_import_status --node 192.168.0.220 --pool Pool-0 --json
 
+130. <b>Get pool special small blocks</b>.
+
+    Show the special_small_blocks setting for the specified pool.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_pool_special_small_blocks --node 192.168.0.220 --pool Pool-0
+        jdss-api-tools.exe get_pool_special_small_blocks --node 192.168.0.220 --pool Pool-0 --json
+
+131. <b>Get pool system volume upgrade status</b>.
+
+    Show the system volume upgrade status for the specified pool.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_pool_sysvol_upgrade_status --node 192.168.0.220 --pool Pool-0
+        jdss-api-tools.exe get_pool_sysvol_upgrade_status --node 192.168.0.220 --pool Pool-0 --json
+
+132. <b>Get pool licensed storage capacity</b>.
+
+    Show the licensed storage capacity reported for the specified pool in bytes.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_pool_license_storage_capacity --node 192.168.0.220 --pool Pool-0
+        jdss-api-tools.exe get_pool_license_storage_capacity --node 192.168.0.220 --pool Pool-0 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1519,4 +1544,5 @@ list_pool_vdevs               	get_pool_vdev                 	list_pool_vdev_dis
 get_pool_vdev_disk            	get_pool_scrub_status         	get_pool_scrub_schedule
 get_pool_trim_status          	get_pool_initialize_status    	get_pool_resilver_status
 get_pool_iostats              	get_pool_encryption_status    	get_pool_dedup_status
-get_pool_autoreplace_status   	get_pool_import_status
+get_pool_autoreplace_status   	get_pool_import_status        	get_pool_special_small_blocks
+get_pool_sysvol_upgrade_status	get_pool_license_storage_capacity
