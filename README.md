@@ -17,8 +17,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, get_cluster_node_fc_target, get_cluster_node_interface, get_cluster_node_status, get_cluster_ping_node, get_cluster_remote_disk_path, get_cluster_ring, get_cluster_resource, get_pool, list_pool_disks, get_pool_disk, list_pool_vdevs, get_pool_vdev, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details, FC target details, cluster interface details, ping node details, remote disk path details, ring details, cluster resource details, pool details, pool disk details, vdev details and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, get_cluster_node_fc_target, get_cluster_node_interface, get_cluster_node_status, get_cluster_ping_node, get_cluster_remote_disk_path, get_cluster_ring, get_cluster_resource, get_pool, list_pool_disks, get_pool_disk, list_pool_vdevs, get_pool_vdev, list_pool_vdev_disks, get_pool_vdev_disk, get_pool_scrub_status, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details, FC target details, cluster interface details, ping node details, remote disk path details, ring details, cluster resource details, pool details, pool disk details, vdev details, vdev disk details, scrub status and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -66,7 +66,8 @@ get_cluster_node_pool         	list_cluster_node_fc_targets  	get_cluster_node_f
 get_cluster_node_interface    	get_cluster_node_status       	get_cluster_ping_node
 get_cluster_remote_disk_path  	get_cluster_ring              	get_cluster_resource
 get_pool                      	list_pool_disks               	get_pool_disk
-list_pool_vdevs               	get_pool_vdev
+list_pool_vdevs               	get_pool_vdev                 	list_pool_vdev_disks
+get_pool_vdev_disk            	get_pool_scrub_status
 </pre>
 
 <b>Commands description:</b>
@@ -1330,6 +1331,28 @@ list_pool_vdevs               	get_pool_vdev
         jdss-api-tools.exe get_pool_vdev --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0
         jdss-api-tools.exe get_pool_vdev --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0 --json
 
+118. <b>List pool vdev disks</b>.
+
+    List disks for a vdev name reported by list_pool_vdevs. Use --json to return an array.
+
+        jdss-api-tools.exe list_pool_vdev_disks --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0
+        jdss-api-tools.exe list_pool_vdev_disks --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0 --json
+
+119. <b>Get pool vdev disk details</b>.
+
+    Show details for a disk ID reported by list_pool_vdev_disks. Use --json to return an object.
+
+        jdss-api-tools.exe get_pool_vdev_disk --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0 --disk_id wwn-0x5000039fdadcc2f6
+        jdss-api-tools.exe get_pool_vdev_disk --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0 --disk_id wwn-0x5000039fdadcc2f6 --json
+
+120. <b>Get pool scrub status</b>.
+
+    Show the current or last pool scan, including its type, state, progress and errors.
+    Use --json to return an object.
+
+        jdss-api-tools.exe get_pool_scrub_status --node 192.168.0.220 --pool Pool-0
+        jdss-api-tools.exe get_pool_scrub_status --node 192.168.0.220 --pool Pool-0 --json
+
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
 
@@ -1419,4 +1442,5 @@ get_cluster_node_pool         	list_cluster_node_fc_targets  	get_cluster_node_f
 get_cluster_node_interface    	get_cluster_node_status       	get_cluster_ping_node
 get_cluster_remote_disk_path  	get_cluster_ring              	get_cluster_resource
 get_pool                      	list_pool_disks               	get_pool_disk
-list_pool_vdevs               	get_pool_vdev
+list_pool_vdevs               	get_pool_vdev                 	list_pool_vdev_disks
+get_pool_vdev_disk            	get_pool_scrub_status
