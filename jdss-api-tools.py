@@ -138,7 +138,7 @@ action_message          = ''
 json_output             = False
 JSON_READ_COMMANDS = (
     'get_destination_flag', 'list_odp_tasks', 'get_odp_task', 'list_disks', 'list_volumes', 'list_pools', 'list_shares',
-    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement', 'list_cluster_nodes', 'list_cluster_resources', 'get_cluster_status', 'list_cluster_rings', 'list_cluster_ping_nodes', 'list_cluster_remote_disk_paths', 'list_cluster_remote_disks', 'list_cluster_local_disks', 'list_cluster_shared_disks', 'get_cluster_ping_nodes_policy', 'get_cluster_node', 'list_cluster_node_interfaces', 'list_cluster_node_pools', 'get_cluster_node_pool', 'list_cluster_node_fc_targets', 'get_cluster_node_fc_target', 'get_cluster_node_interface', 'get_cluster_node_status', 'get_cluster_ping_node', 'get_cluster_remote_disk_path', 'get_cluster_ring', 'get_cluster_resource', 'get_pool', 'list_pool_disks', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
+    'disk_health', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement', 'list_cluster_nodes', 'list_cluster_resources', 'get_cluster_status', 'list_cluster_rings', 'list_cluster_ping_nodes', 'list_cluster_remote_disk_paths', 'list_cluster_remote_disks', 'list_cluster_local_disks', 'list_cluster_shared_disks', 'get_cluster_ping_nodes_policy', 'get_cluster_node', 'list_cluster_node_interfaces', 'list_cluster_node_pools', 'get_cluster_node_pool', 'list_cluster_node_fc_targets', 'get_cluster_node_fc_target', 'get_cluster_node_interface', 'get_cluster_node_status', 'get_cluster_ping_node', 'get_cluster_remote_disk_path', 'get_cluster_ring', 'get_cluster_resource', 'get_pool', 'list_pool_disks', 'get_pool_disk', 'list_pool_vdevs', 'get_pool_vdev', 'list_iscsi_sessions', 'rollback_snapshot', 'info', 'list_snapshots',
 )
 delay                   = 0
 nodes                   = []
@@ -315,8 +315,8 @@ The certificate must match the node IP address. Example:
 
 
 Use --json for get_destination_flag, list_odp_tasks, get_odp_task, list_disks, list_volumes, list_pools, list_shares, disk_health,
-list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, get_cluster_node_fc_target, get_cluster_node_interface, get_cluster_node_status, get_cluster_ping_node, get_cluster_remote_disk_path, get_cluster_ring, get_cluster_resource, get_pool, list_pool_disks, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
-document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details, FC target details, cluster interface details, ping node details, remote disk path details, ring details, cluster resource details, pool details and rollback previews
+list_iscsi_targets, list_iscsi_luns, list_fc_targets, list_fc_luns, list_fc_groups, list_fc_initiators, list_iscsi_initiators, list_iscsi_portals, list_vips, list_network_interfaces, list_network_routes, list_dns_servers, get_default_gateway, list_ntp_servers, get_timezone, get_system_time, get_ntp_status, get_hostname, get_server_name, get_server_description, get_product_version, get_serial_number, get_license_status, list_support_plans, list_license_extensions, get_license_agreement, list_cluster_nodes, list_cluster_resources, get_cluster_status, list_cluster_rings, list_cluster_ping_nodes, list_cluster_remote_disk_paths, list_cluster_remote_disks, list_cluster_local_disks, list_cluster_shared_disks, get_cluster_ping_nodes_policy, get_cluster_node, list_cluster_node_interfaces, list_cluster_node_pools, get_cluster_node_pool, list_cluster_node_fc_targets, get_cluster_node_fc_target, get_cluster_node_interface, get_cluster_node_status, get_cluster_ping_node, get_cluster_remote_disk_path, get_cluster_ring, get_cluster_resource, get_pool, list_pool_disks, get_pool_disk, list_pool_vdevs, get_pool_vdev, list_iscsi_sessions, rollback_snapshot --preview, info and list_snapshots. On success, stdout contains one JSON
+document. Lists return arrays, and task details, disk details, flag state, default gateway, time zone, system time, NTP status, host name, server name, server description, product version, serial number, license status, license agreement status, cluster status, ping node policy, cluster node details, cluster node pool details, FC target details, cluster interface details, ping node details, remote disk path details, ring details, cluster resource details, pool details, pool disk details, vdev details and rollback previews
 return objects. Diagnostics go to stderr, and errors leave stdout empty.
 info and list_snapshots return an array with one report per node. The info JSON omits license keys.
 
@@ -1566,6 +1566,28 @@ info and list_snapshots return an array with one report per node. The info JSON 
     {LG}%(prog)s list_pool_disks --node 192.168.0.220 --pool Pool-0{ENDF}
     {LG}%(prog)s list_pool_disks --node 192.168.0.220 --pool Pool-0 --json{ENDF}
 
+{} {BOLD}Get pool disk details{END}.
+
+    Show details for a disk ID reported by list_pool_disks. Use --json to return an object.
+
+    {LG}%(prog)s get_pool_disk --node 192.168.0.220 --pool Pool-0 --disk_id wwn-0x5000039fdadcc2f6{ENDF}
+    {LG}%(prog)s get_pool_disk --node 192.168.0.220 --pool Pool-0 --disk_id wwn-0x5000039fdadcc2f6 --json{ENDF}
+
+{} {BOLD}List pool vdevs{END}.
+
+    List vdevs for the specified pool with their type, health and disk count.
+    Use --json to return an array with disk details.
+
+    {LG}%(prog)s list_pool_vdevs --node 192.168.0.220 --pool Pool-0{ENDF}
+    {LG}%(prog)s list_pool_vdevs --node 192.168.0.220 --pool Pool-0 --json{ENDF}
+
+{} {BOLD}Get pool vdev details{END}.
+
+    Show details for a vdev name reported by list_pool_vdevs. Use --json to return an object.
+
+    {LG}%(prog)s get_pool_vdev --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0{ENDF}
+    {LG}%(prog)s get_pool_vdev --node 192.168.0.220 --pool Pool-0 --vdev_name mirror-0 --json{ENDF}
+
 #######################################################################################
  After any modifications of source of jdss-api-tools.py,
  run pyinstaller to create new jdss-api-tools.exe:
@@ -1636,7 +1658,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
                     delete_clone delete_clones delete_snapshots delete_clone_existing_snapshot set_host set_time network            \
                     create_bond delete_bond bind_cluster disconnect_cluster add_ring set_ping_nodes set_mirror_path                 \
                     create_vip start_cluster stop_cluster move info download_settings                                               \
-                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status get_hostname get_server_name get_server_description get_product_version get_serial_number get_license_status list_support_plans list_license_extensions get_license_agreement list_cluster_nodes list_cluster_resources get_cluster_status list_cluster_rings list_cluster_ping_nodes list_cluster_remote_disk_paths list_cluster_remote_disks list_cluster_local_disks list_cluster_shared_disks get_cluster_ping_nodes_policy get_cluster_node list_cluster_node_interfaces list_cluster_node_pools get_cluster_node_pool list_cluster_node_fc_targets get_cluster_node_fc_target get_cluster_node_interface get_cluster_node_status get_cluster_ping_node get_cluster_remote_disk_path get_cluster_ring get_cluster_resource get_pool list_pool_disks'.split(),
+                    list_snapshots shutdown reboot batch_setup create_factory_setup_files activate import export cli initialize get_destination_flag set_destination_flag list_odp_tasks get_odp_task set_odp_task_state restart_odp_tasks create_volume disk_health list_disks download_logs list_iscsi_sessions create_odp_task modify_odp_task create_snapshot rollback_snapshot delete_volume restore_settings generate_readme delete_snapshot delete_odp_task list_volumes list_pools list_shares list_iscsi_targets list_iscsi_luns list_fc_targets list_fc_luns list_fc_groups list_fc_initiators list_iscsi_initiators list_iscsi_portals list_vips list_network_interfaces list_network_routes list_dns_servers get_default_gateway list_ntp_servers get_timezone get_system_time get_ntp_status get_hostname get_server_name get_server_description get_product_version get_serial_number get_license_status list_support_plans list_license_extensions get_license_agreement list_cluster_nodes list_cluster_resources get_cluster_status list_cluster_rings list_cluster_ping_nodes list_cluster_remote_disk_paths list_cluster_remote_disks list_cluster_local_disks list_cluster_shared_disks get_cluster_ping_nodes_policy get_cluster_node list_cluster_node_interfaces list_cluster_node_pools get_cluster_node_pool list_cluster_node_fc_targets get_cluster_node_fc_target get_cluster_node_interface get_cluster_node_status get_cluster_ping_node get_cluster_remote_disk_path get_cluster_ring get_cluster_resource get_pool list_pool_disks get_pool_disk list_pool_vdevs get_pool_vdev'.split(),
         help='Commands:   %(choices)s.'
     )
 
@@ -1679,7 +1701,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     )
     parser.add_argument(
         '--disk_id',
-        help='Disk ID from disk_health. Omit it to list the SMART results for all disks.'
+        help='Disk ID from disk_health or list_pool_disks. Optional for disk_health.'
     )
     parser.add_argument(
         '--source',
@@ -1697,6 +1719,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
         '--retention_dst',
         help='Destination retention plan for create_odp_task or modify_odp_task.'
     )
+    parser.add_argument('--vdev_name', help='Vdev name from list_pool_vdevs for get_pool_vdev.')
     parser.add_argument('--ring_id', type=int, help='Cluster ring ID for get_cluster_ring.')
     parser.add_argument('--path_id', type=int, help='Remote disk path ID for get_cluster_remote_disk_path.')
     parser.add_argument('--address', help='Monitored IPv4 address for get_cluster_ping_node.')
@@ -2335,7 +2358,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     global share_name, visible, jbod_disks_num, vdev_disks_num, jbods_num, vdevs_num, vdev_type
     global disk_size_tolerance, disk_size_range, number_of_disks_in_jbod, disk_wwn
     global nic_name, new_ip_addr, new_mask, new_gw, new_dns, bond_type, bond_nics, mirror_nics
-    global disk_id
+    global disk_id, pool_vdev_name
     global ring_nics, host_name, server_name, server_description, timezone, ntp, ntp_servers
     global vip_name, vip_nics, vip_ip, vip_mask, bind_node_password
     global pool_based_consecutive_number_generator
@@ -2416,7 +2439,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
         fc_target_wwn = fc_target_wwn.lower()
     elif fc_target_wwn is not None:
         parser.error('--wwn is only supported by get_cluster_node_fc_target')
-    if action in ('get_cluster_node_pool', 'get_cluster_resource', 'get_pool', 'list_pool_disks') and (
+    if action in ('get_cluster_node_pool', 'get_cluster_resource', 'get_pool', 'list_pool_disks', 'get_pool_disk', 'list_pool_vdevs', 'get_pool_vdev') and (
             not pool_name or len(pool_name) != 1 or not pool_name[0].strip() or pool_name[0] in ('.', '..')):
         parser.error(f'{action} requires one valid --pool')
     if action in ('get_cluster_node', 'list_cluster_node_interfaces', 'list_cluster_node_pools', 'get_cluster_node_pool', 'list_cluster_node_fc_targets', 'get_cluster_node_fc_target', 'get_cluster_node_interface', 'get_cluster_node_status'):
@@ -2473,14 +2496,24 @@ info and list_snapshots return an array with one report per node. The info JSON 
     elif any(value is not None for value in (odp_source, odp_destination, odp_retention, odp_retention_dst)):
         parser.error('ODP retention and destination options are only supported by create_odp_task and modify_odp_task')
 
+    pool_vdev_name = args['vdev_name']
+    if action == 'get_pool_vdev':
+        if not pool_vdev_name or not pool_vdev_name.strip() or pool_vdev_name in ('.', '..'):
+            parser.error('get_pool_vdev requires a valid --vdev_name')
+    elif pool_vdev_name is not None:
+        parser.error('--vdev_name is only supported by get_pool_vdev')
+
     disk_id = args['disk_id']
     if action in ('disk_health', 'list_disks', 'download_logs') and not args['nodes']:
         parser.error(f'{action} requires one --node')
     if action == 'disk_health':
         if disk_id is not None and not disk_id.strip():
             parser.error('--disk_id must be a nonempty disk ID')
+    elif action == 'get_pool_disk':
+        if not disk_id or not disk_id.strip() or disk_id in ('.', '..'):
+            parser.error('get_pool_disk requires a valid --disk_id')
     elif disk_id is not None:
-        parser.error('--disk_id is only supported by disk_health')
+        parser.error('--disk_id is only supported by disk_health and get_pool_disk')
 
     if action == 'delete_volume':
         if not (pool_name and len(pool_name) == 1 and volume_name and volume_name.strip() and args['nodes']):
@@ -2517,7 +2550,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action != 'rollback_snapshot' and args['preview']:
         parser.error('--preview is only supported by rollback_snapshot')
 
-    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement', 'list_cluster_nodes', 'list_cluster_resources', 'get_cluster_status', 'list_cluster_rings', 'list_cluster_ping_nodes', 'list_cluster_remote_disk_paths', 'list_cluster_remote_disks', 'list_cluster_local_disks', 'list_cluster_shared_disks', 'get_cluster_ping_nodes_policy', 'get_cluster_node', 'list_cluster_node_interfaces', 'list_cluster_node_pools', 'get_cluster_node_pool', 'list_cluster_node_fc_targets', 'get_cluster_node_fc_target', 'get_cluster_node_interface', 'get_cluster_node_status', 'get_cluster_ping_node', 'get_cluster_remote_disk_path', 'get_cluster_ring', 'get_cluster_resource', 'get_pool', 'list_pool_disks') and not args['nodes']:
+    if action in ('list_pools', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement', 'list_cluster_nodes', 'list_cluster_resources', 'get_cluster_status', 'list_cluster_rings', 'list_cluster_ping_nodes', 'list_cluster_remote_disk_paths', 'list_cluster_remote_disks', 'list_cluster_local_disks', 'list_cluster_shared_disks', 'get_cluster_ping_nodes_policy', 'get_cluster_node', 'list_cluster_node_interfaces', 'list_cluster_node_pools', 'get_cluster_node_pool', 'list_cluster_node_fc_targets', 'get_cluster_node_fc_target', 'get_cluster_node_interface', 'get_cluster_node_status', 'get_cluster_ping_node', 'get_cluster_remote_disk_path', 'get_cluster_ring', 'get_cluster_resource', 'get_pool', 'list_pool_disks', 'get_pool_disk', 'list_pool_vdevs', 'get_pool_vdev') and not args['nodes']:
         parser.error(f'{action} requires one --node')
 
     if action in ('list_volumes', 'list_shares') and not (pool_name and len(pool_name) == 1 and args['nodes']):
@@ -2737,7 +2770,7 @@ info and list_snapshots return an array with one report per node. The info JSON 
             else:
                 expanded_nodes.append(ip)
         nodes = expanded_nodes
-        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement', 'list_cluster_nodes', 'list_cluster_resources', 'get_cluster_status', 'list_cluster_rings', 'list_cluster_ping_nodes', 'list_cluster_remote_disk_paths', 'list_cluster_remote_disks', 'list_cluster_local_disks', 'list_cluster_shared_disks', 'get_cluster_ping_nodes_policy', 'get_cluster_node', 'list_cluster_node_interfaces', 'list_cluster_node_pools', 'get_cluster_node_pool', 'list_cluster_node_fc_targets', 'get_cluster_node_fc_target', 'get_cluster_node_interface', 'get_cluster_node_status', 'get_cluster_ping_node', 'get_cluster_remote_disk_path', 'get_cluster_ring', 'get_cluster_resource', 'get_pool', 'list_pool_disks') and len(nodes) != 1:
+        if action in ('get_destination_flag', 'set_destination_flag', 'list_odp_tasks', 'get_odp_task', 'set_odp_task_state', 'restart_odp_tasks', 'create_volume', 'disk_health', 'list_disks', 'download_logs', 'list_iscsi_sessions', 'create_odp_task', 'modify_odp_task', 'create_snapshot', 'rollback_snapshot', 'delete_volume', 'restore_settings', 'delete_snapshot', 'delete_odp_task', 'list_volumes', 'list_pools', 'list_shares', 'list_iscsi_targets', 'list_iscsi_luns', 'list_fc_targets', 'list_fc_luns', 'list_fc_groups', 'list_fc_initiators', 'list_iscsi_initiators', 'list_iscsi_portals', 'list_vips', 'list_network_interfaces', 'list_network_routes', 'list_dns_servers', 'get_default_gateway', 'list_ntp_servers', 'get_timezone', 'get_system_time', 'get_ntp_status', 'get_hostname', 'get_server_name', 'get_server_description', 'get_product_version', 'get_serial_number', 'get_license_status', 'list_support_plans', 'list_license_extensions', 'get_license_agreement', 'list_cluster_nodes', 'list_cluster_resources', 'get_cluster_status', 'list_cluster_rings', 'list_cluster_ping_nodes', 'list_cluster_remote_disk_paths', 'list_cluster_remote_disks', 'list_cluster_local_disks', 'list_cluster_shared_disks', 'get_cluster_ping_nodes_policy', 'get_cluster_node', 'list_cluster_node_interfaces', 'list_cluster_node_pools', 'get_cluster_node_pool', 'list_cluster_node_fc_targets', 'get_cluster_node_fc_target', 'get_cluster_node_interface', 'get_cluster_node_status', 'get_cluster_ping_node', 'get_cluster_remote_disk_path', 'get_cluster_ring', 'get_cluster_resource', 'get_pool', 'list_pool_disks', 'get_pool_disk', 'list_pool_vdevs', 'get_pool_vdev') and len(nodes) != 1:
             sys_exit_with_timestamp(f'Error: {action} expects one --node')
         ## first node
         node = nodes[0]
@@ -6313,6 +6346,51 @@ def list_volumes():
     print_table(rows)
 
 
+def get_pool_vdev():
+    endpoint = f'/pools/{quote(pool_name, safe="")}/vdevs/{quote(pool_vdev_name, safe="")}'
+    vdev = read_report_data(endpoint, dict)
+    if vdev.get('name') != pool_vdev_name:
+        sys_exit_with_timestamp(f'Error: Unexpected vdev name for pool {pool_name} on {node}')
+    if json_output:
+        return vdev
+    print_pool_vdevs([vdev])
+
+
+def list_pool_vdevs():
+    endpoint = f'/pools/{quote(pool_name, safe="")}/vdevs'
+    data = read_report_data(endpoint, dict)
+    vdevs = [data[name] for name in sorted(data)]
+    if not all(isinstance(vdev, dict) and isinstance(vdev.get('name'), str) for vdev in vdevs):
+        sys_exit_with_timestamp(f'Error: Unexpected vdev list for pool {pool_name} on {node}')
+    if json_output:
+        return vdevs
+    if not vdevs:
+        print(f'No vdevs reported for pool {pool_name}.')
+        return
+
+    print_pool_vdevs(vdevs)
+
+
+def print_pool_vdevs(vdevs):
+    rows = [('VDEV', 'TYPE', 'HEALTH', 'DISKS')]
+    for vdev in vdevs:
+        disks = vdev.get('disks')
+        count = str(len(disks)) if isinstance(disks, list) else '-'
+        rows.append((vdev['name'], vdev.get('type') or '-', vdev.get('health') or '-', count))
+    print_table(rows)
+
+
+def get_pool_disk():
+    pool_path = f'/pools/{quote(pool_name, safe="")}'
+    endpoint = f'{pool_path}/disks/{quote(disk_id, safe="")}'
+    disk = read_report_data(endpoint, dict)
+    if disk.get('id') != disk_id:
+        sys_exit_with_timestamp(f'Error: Unexpected disk ID for pool {pool_name} on {node}')
+    if json_output:
+        return disk
+    print_disks([disk])
+
+
 def list_pool_disks():
     endpoint = f'/pools/{quote(pool_name, safe="")}/disks'
     disks = read_report_data(endpoint, list)
@@ -6333,6 +6411,10 @@ def report_disks(disks, empty_message):
         print(empty_message)
         return
 
+    print_disks(disks)
+
+
+def print_disks(disks):
     rows = [('DEVICE', 'MODEL', 'SERIAL NUMBER', 'SIZE', 'DISK ID')]
     for disk in disks:
         disk_size = disk.get('size')
@@ -7360,6 +7442,15 @@ def dispatch_command():
 
     elif action == 'disk_health':
         return disk_health()
+
+    elif action == 'get_pool_vdev':
+        return get_pool_vdev()
+
+    elif action == 'list_pool_vdevs':
+        return list_pool_vdevs()
+
+    elif action == 'get_pool_disk':
+        return get_pool_disk()
 
     elif action == 'list_pool_disks':
         return list_pool_disks()
