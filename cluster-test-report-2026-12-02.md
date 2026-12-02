@@ -317,3 +317,21 @@ Uruchomiono `get_cluster_node_fc_target --node <IP> --node_id deadbeef --wwn 21:
 | Node B (`192.168.0.241`) | `--json` | 1 | pusty | komunikat błędu |
 
 Wszystkie cztery wywołania zgłosiły `Unknown node deadbeef`.
+
+### Test nieprawidłowego formatu identyfikatora węzła
+
+W lokalnym EXE z commita `94236a2` uruchomiono `get_cluster_node_fc_target --node <IP> --node_id zz336040 --wwn 21:00:00:00:00:00:00:01`. ID zawierało znaki spoza zakresu szesnastkowego, a WWN miał poprawny format.
+
+| Węzeł API | Format | Kod wyjścia | stdout | stderr |
+|---|---|---:|---|---|
+| Node A (`192.168.0.240`) | tabela | 1 | tekst | pusty |
+| Node A (`192.168.0.240`) | `--json` | 1 | pusty | komunikat błędu |
+| Node B (`192.168.0.241`) | tabela | 1 | tekst | pusty |
+| Node B (`192.168.0.241`) | `--json` | 1 | pusty | komunikat błędu |
+
+Zaobserwowany komunikat błędu
+
+- `2026-12-02 15:22:29  Error: Could not read /cluster/nodes/zz336040/fc-targets/21%3A00%3A00%3A00%3A00%3A00%3A00%3A01 from 192.168.0.240: Unknown node zz336040`
+- `2026-12-02 15:22:31  Error: Could not read /cluster/nodes/zz336040/fc-targets/21%3A00%3A00%3A00%3A00%3A00%3A00%3A01 from 192.168.0.240: Unknown node zz336040`
+- `2026-12-02 15:22:33  Error: Could not read /cluster/nodes/zz336040/fc-targets/21%3A00%3A00%3A00%3A00%3A00%3A00%3A01 from 192.168.0.241: Unknown node zz336040`
+- `2026-12-02 15:22:34  Error: Could not read /cluster/nodes/zz336040/fc-targets/21%3A00%3A00%3A00%3A00%3A00%3A00%3A01 from 192.168.0.241: Unknown node zz336040`
