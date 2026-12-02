@@ -385,3 +385,13 @@ Listy targetów FC zweryfikowano w macierzy. Próba odczytu szczegółów istnie
 ### Ponowna kontrola targetów FC po testach EXE z `dab8129`
 
 Sprawdzono listy targetów FC dla obu identyfikatorów węzłów przez oba adresy API, Node A (`192.168.0.240`) i Node B (`192.168.0.241`). Wszystkie cztery wywołania `list_cluster_node_fc_targets --json` zwróciły puste listy (`[]`). Nadal brakuje WWN do testu `get_cluster_node_fc_target`.
+
+## Testy odczytu iSCSI
+
+Każde polecenie uruchomiono z lokalnego `jdss-api-tools.exe`, podając `--node 192.168.0.240` dla Node A i `--node 192.168.0.241` dla Node B. Dla każdej pary polecenie–węzeł sprawdzono tryb tabeli i `--json`. Wszystkie 12 wywołań zakończyło się kodem 0.
+
+| Polecenie | Node A — tabela | Node A — JSON | Node B — tabela | Node B — JSON |
+|---|---|---|---|---|
+| `list_iscsi_targets` | targety w `Pool-PROD` | 2 targety | komunikat o braku targetów | `[]` |
+| `list_iscsi_luns` | LUN-y w `Pool-PROD` | 4 LUN-y | komunikat o braku LUN-ów | `[]` |
+| `list_iscsi_portals` | powiązania portali w `Pool-PROD` | 2 wpisy powiązań | komunikat o braku powiązań | `[]` |
