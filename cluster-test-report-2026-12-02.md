@@ -335,3 +335,16 @@ Zaobserwowany komunikat błędu
 - `2026-12-02 15:22:31  Error: Could not read /cluster/nodes/zz336040/fc-targets/21%3A00%3A00%3A00%3A00%3A00%3A00%3A01 from 192.168.0.240: Unknown node zz336040`
 - `2026-12-02 15:22:33  Error: Could not read /cluster/nodes/zz336040/fc-targets/21%3A00%3A00%3A00%3A00%3A00%3A00%3A01 from 192.168.0.241: Unknown node zz336040`
 - `2026-12-02 15:22:34  Error: Could not read /cluster/nodes/zz336040/fc-targets/21%3A00%3A00%3A00%3A00%3A00%3A00%3A01 from 192.168.0.241: Unknown node zz336040`
+
+### Retest walidacji formatu identyfikatora węzła
+
+Po poprawce uruchomiono polecenie ze źródła z `--node_id zz336040` i `--wwn 21:00:00:00:00:00:00:01`. W czterech próbach próba połączenia lub wysłania żądania HTTP zakończyłaby test kodem 99.
+
+| Węzeł API | Tryb | Kod wyjścia | stdout | stderr |
+|---|---|---:|---|---|
+| Node A (`192.168.0.240`) | tabela | 2 | pusty | błąd walidacji |
+| Node A (`192.168.0.240`) | `--json` | 2 | pusty | błąd walidacji |
+| Node B (`192.168.0.241`) | tabela | 2 | pusty | błąd walidacji |
+| Node B (`192.168.0.241`) | `--json` | 2 | pusty | błąd walidacji |
+
+Każda próba zakończyła się przed wysłaniem żądania. Komunikat brzmiał `get_cluster_node_fc_target requires a valid --node_id (eight hexadecimal digits)`. W czterech próbach kontrolnych z rzeczywistymi identyfikatorami węzłów API zwróciło błąd braku targetu i CLI zakończyło się kodem 1.

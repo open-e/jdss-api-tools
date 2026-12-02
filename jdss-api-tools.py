@@ -2640,6 +2640,8 @@ info and list_snapshots return an array with one report per node. The info JSON 
     if action == 'get_cluster_node_fc_target':
         if not fc_target_wwn or not re.fullmatch(r'(?:[0-9A-Fa-f]{2}:){7}[0-9A-Fa-f]{2}', fc_target_wwn):
             parser.error('get_cluster_node_fc_target requires a valid --wwn (eight colon-separated hex bytes)')
+        if not re.fullmatch(r'[0-9A-Fa-f]{8}', cluster_node_id or ''):
+            parser.error('get_cluster_node_fc_target requires a valid --node_id (eight hexadecimal digits)')
         fc_target_wwn = fc_target_wwn.lower()
     elif fc_target_wwn is not None:
         parser.error('--wwn is only supported by get_cluster_node_fc_target')
