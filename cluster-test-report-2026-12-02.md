@@ -381,3 +381,7 @@ Powtórzono macierz z sekcji „Wykonane polecenia”. Wynik **132/132**. Pomoc 
 Test walidacji `get_cluster_node_fc_target --node_id zz336040 --wwn 21:00:00:00:00:00:00:01`: **4/4**. Oczekiwano kodu 2, pustego stdout i komunikatu o ośmiu znakach szesnastkowych na stderr, w tabeli i JSON dla obu adresów.
 
 Listy targetów FC zweryfikowano w macierzy. Próba odczytu szczegółów istniejącego targetu wymaga WWN.
+
+### Ponowna kontrola targetów FC po testach EXE z `dab8129`
+
+Sprawdzono listy targetów FC dla obu identyfikatorów węzłów przez oba adresy API, Node A (`192.168.0.240`) i Node B (`192.168.0.241`). Wszystkie cztery wywołania `list_cluster_node_fc_targets --json` zwróciły puste listy (`[]`). Nadal brakuje WWN do testu `get_cluster_node_fc_target`.
