@@ -304,3 +304,16 @@ W lokalnym EXE z commita `94236a2` uruchomiono `get_cluster_node_fc_target --nod
 Komunikat z `stderr`
 
 - `jdss-api-tools: error: get_cluster_node_fc_target requires a valid --node_id`
+
+### Test nieistniejącego identyfikatora węzła
+
+Uruchomiono `get_cluster_node_fc_target --node <IP> --node_id deadbeef --wwn 21:00:00:00:00:00:00:01` na obu adresach API. ID węzła i WWN miały poprawny format.
+
+| Węzeł API | Format | Kod wyjścia | stdout | stderr |
+|---|---|---:|---|---|
+| Node A (`192.168.0.240`) | tabela | 1 | komunikat błędu bez tabeli | pusty |
+| Node A (`192.168.0.240`) | `--json` | 1 | pusty | komunikat błędu |
+| Node B (`192.168.0.241`) | tabela | 1 | komunikat błędu bez tabeli | pusty |
+| Node B (`192.168.0.241`) | `--json` | 1 | pusty | komunikat błędu |
+
+Wszystkie cztery wywołania zgłosiły `Unknown node deadbeef`.
