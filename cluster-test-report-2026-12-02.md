@@ -246,3 +246,16 @@ Szczegóły puli testowano z obu adresów dla `Pool-PROD` na Node A. Poprzedni p
 ### Ponowna kontrola targetów FC
 
 Polecenie `list_cluster_node_fc_targets --json` uruchomiono dla obu identyfikatorów węzłów przez oba adresy API, Node A (`192.168.0.240`) i Node B (`192.168.0.241`). Wszystkie cztery zapytania zakończyły się poprawnie i zwróciły puste listy (`[]`). Nadal brakuje WWN do testu `get_cluster_node_fc_target`.
+
+### Test nieistniejącego WWN
+
+W lokalnym EXE z commita `94236a2` sprawdzono `get_cluster_node_fc_target --wwn 21:00:00:00:00:00:00:01` z lokalnym `--node_id` każdego węzła.
+
+| Węzeł API | ID węzła | Format | Kod wyjścia | stdout | stderr |
+|---|---|---|---:|---|---|
+| Node A (`192.168.0.240`) | `ce336040` | tabela | 1 | komunikat błędu bez tabeli | pusty |
+| Node A (`192.168.0.240`) | `ce336040` | `--json` | 1 | pusty | komunikat błędu |
+| Node B (`192.168.0.241`) | `b2ef8446` | tabela | 1 | komunikat błędu bez tabeli | pusty |
+| Node B (`192.168.0.241`) | `b2ef8446` | `--json` | 1 | pusty | komunikat błędu |
+
+Wszystkie cztery wywołania zgłosiły `Target 21:00:00:00:00:00:00:01 not exists.`
