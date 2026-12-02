@@ -348,3 +348,36 @@ Po poprawce uruchomiono polecenie ze źródła z `--node_id zz336040` i `--wwn 2
 | Node B (`192.168.0.241`) | `--json` | 2 | pusty | błąd walidacji |
 
 Każda próba zakończyła się przed wysłaniem żądania. Komunikat brzmiał `get_cluster_node_fc_target requires a valid --node_id (eight hexadecimal digits)`. W czterech próbach kontrolnych z rzeczywistymi identyfikatorami węzłów API zwróciło błąd braku targetu i CLI zakończyło się kodem 1.
+
+## Ponowne testy EXE z `dab8129`
+
+Powtórzono macierz z sekcji „Wykonane polecenia”. Wynik **132/132**. Pomoc `--help` zawierała 22 polecenia klastrowe.
+
+| Polecenie | Node A tabela | Node A JSON | Node B tabela | Node B JSON |
+|---|---:|---:|---:|---:|
+| `list_cluster_nodes` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_resources` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `get_cluster_status` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_rings` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_ping_nodes` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_remote_disk_paths` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_remote_disks` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_local_disks` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_shared_disks` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `get_cluster_ping_nodes_policy` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `get_cluster_node` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `list_cluster_node_interfaces` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `list_cluster_node_pools` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `get_cluster_node_pool` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `list_cluster_node_fc_targets` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `get_cluster_node_interface` | 6/6 | 6/6 | 6/6 | 6/6 |
+| `get_cluster_node_status` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `get_cluster_ping_node` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `get_cluster_remote_disk_path` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `get_cluster_ring` | 2/2 | 2/2 | 2/2 | 2/2 |
+| `get_cluster_resource` | 1/1 | 1/1 | 1/1 | 1/1 |
+| `get_cluster_node_fc_target` | brak WWN | brak WWN | brak WWN | brak WWN |
+
+Test walidacji `get_cluster_node_fc_target --node_id zz336040 --wwn 21:00:00:00:00:00:00:01`: **4/4**. Oczekiwano kodu 2, pustego stdout i komunikatu o ośmiu znakach szesnastkowych na stderr, w tabeli i JSON dla obu adresów.
+
+Listy targetów FC zweryfikowano w macierzy. Próba odczytu szczegółów istniejącego targetu wymaga WWN.
