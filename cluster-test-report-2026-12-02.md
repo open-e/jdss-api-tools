@@ -259,3 +259,18 @@ W lokalnym EXE z commita `94236a2` sprawdzono `get_cluster_node_fc_target --wwn 
 | Node B (`192.168.0.241`) | `b2ef8446` | `--json` | 1 | pusty | komunikat błędu |
 
 Wszystkie cztery wywołania zgłosiły `Target 21:00:00:00:00:00:00:01 not exists.`
+
+### Test nieprawidłowego formatu WWN
+
+W lokalnym EXE z commita `94236a2` użyto `get_cluster_node_fc_target --wwn 21:00:ZZ:00:00:00:00:01` z lokalnym `--node_id` każdego węzła.
+
+| Węzeł API | ID węzła | Format | Kod wyjścia | stdout | stderr |
+|---|---|---|---:|---|---|
+| Node A (`192.168.0.240`) | `ce336040` | tabela | 2 | pusty | komunikat błędu |
+| Node A (`192.168.0.240`) | `ce336040` | `--json` | 2 | pusty | komunikat błędu |
+| Node B (`192.168.0.241`) | `b2ef8446` | tabela | 2 | pusty | komunikat błędu |
+| Node B (`192.168.0.241`) | `b2ef8446` | `--json` | 2 | pusty | komunikat błędu |
+
+Komunikaty z `stderr`:
+
+- `jdss-api-tools: error: get_cluster_node_fc_target requires a valid --wwn (eight colon-separated hex bytes)`
