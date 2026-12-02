@@ -242,3 +242,7 @@ SHA-256 użytego EXE: `1f9352029c58702b51d86e9cdd11bc9b515e7e6e16c254685b58df1b7
 `get_cluster_node_status`: 8/8. Sprawdzono `started` oraz `yes` w tabeli i `true` w JSON dla lokalnego węzła. Dla drugiego węzła oczekiwano `Unavailable` i `null`.
 
 Szczegóły puli testowano z obu adresów dla `Pool-PROD` na Node A. Poprzedni przebieg nie wykazał puli na Node B. Sprawdzenie szczegółów targetu FC wymaga istniejącego WWN.
+
+### Ponowna kontrola targetów FC
+
+Polecenie `list_cluster_node_fc_targets --json` uruchomiono dla obu identyfikatorów węzłów przez oba adresy API, Node A (`192.168.0.240`) i Node B (`192.168.0.241`). Wszystkie cztery zapytania zakończyły się poprawnie i zwróciły puste listy (`[]`). Nadal brakuje WWN do testu `get_cluster_node_fc_target`.
