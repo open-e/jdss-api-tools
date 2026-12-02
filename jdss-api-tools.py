@@ -7425,21 +7425,23 @@ def print_cluster_rings(rings):
 
 def get_cluster_node_status():
     endpoint = f'/cluster/nodes/{quote(cluster_node_id, safe="")}/cluster'
-    return report_cluster_status(read_report_data(endpoint, dict), f'cluster node {cluster_node_id} on {node}')
+    return report_cluster_status(read_report_data(endpoint, dict), f'cluster node {cluster_node_id} on {node}', allow_missing_enabled=True)
 
 
 def get_cluster_status():
     return report_cluster_status(read_report_data('/cluster', dict), node)
 
 
-def report_cluster_status(data, location):
+def report_cluster_status(data, location, *, allow_missing_enabled=False):
     status = data.get('status')
     enabled = data.get('enabled')
-    if not isinstance(status, str) or not status.strip() or not isinstance(enabled, bool):
+    if (not isinstance(status, str) or not status.strip() or
+            (not isinstance(enabled, bool) and not (allow_missing_enabled and 'enabled' not in data))):
         sys_exit_with_timestamp(f'Error: Unexpected cluster status from {location}')
     if json_output:
         return {'status': status, 'enabled': enabled}
-    print_table([('STATUS', 'ENABLED'), (status, 'yes' if enabled else 'no')])
+    labels = {True: 'yes', False: 'no', None: 'Unavailable'}
+    print_table([('STATUS', 'ENABLED'), (status, labels[enabled])])
 
 
 CLUSTER_RESOURCE_FIELDS = ('name', 'pool_id', 'node_id', 'status', 'managed')
