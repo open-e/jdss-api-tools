@@ -274,3 +274,18 @@ W lokalnym EXE z commita `94236a2` użyto `get_cluster_node_fc_target --wwn 21:0
 Komunikaty z `stderr`:
 
 - `jdss-api-tools: error: get_cluster_node_fc_target requires a valid --wwn (eight colon-separated hex bytes)`
+
+### Test braku parametru `--wwn`
+
+W lokalnym EXE z commita `94236a2` uruchomiono `get_cluster_node_fc_target --node <IP> --node_id <ID>` dla lokalnego identyfikatora każdego węzła, w trybie tabeli i z `--json`.
+
+| Węzeł API | ID węzła | Format | Kod wyjścia | stdout | stderr |
+|---|---|---|---:|---|---|
+| Node A (`192.168.0.240`) | `ce336040` | tabela | 2 | pusty | komunikat błędu |
+| Node A (`192.168.0.240`) | `ce336040` | `--json` | 2 | pusty | komunikat błędu |
+| Node B (`192.168.0.241`) | `b2ef8446` | tabela | 2 | pusty | komunikat błędu |
+| Node B (`192.168.0.241`) | `b2ef8446` | `--json` | 2 | pusty | komunikat błędu |
+
+Komunikat z `stderr`:
+
+- `jdss-api-tools: error: get_cluster_node_fc_target requires a valid --wwn (eight colon-separated hex bytes)`
